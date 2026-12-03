@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import { dateIN, inr, inrShort, pct, signedInr } from "@/lib/format";
+import { TrendChart, useCountUp, type Point } from "../ui/Charts";
+import { useAuth } from "../Auth";
+import { firstName, monthLabel, whenIN, type Full } from "./kit";
+
+/* The top of the ledger: what it is all worth, what changed today, and how the year went. */
+
+export function NetWorth({ d }: { d: Full }) {
+  const { user } = useAuth();
+  const shown = useCountUp(d.total, 1100);
+  const [todayIST] = useState(() => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10));
+  const first = firstName(user?.name, d);
+
+  // "today" only when the prices are from today; otherwise say which day the change is for
+  const lastPriceDate = [...d.holdings.stocks, ...d.holdings.mf].map((h) => h.price_date ?? "").sort().at(-1) ?? "";
+  const dayLabel = !lastPriceDate || lastPriceDate >= todayIST ? "today" : `on ${dateIN(lastPriceDate)}`;
+  const up = d.day_change > 0;
+  const down = d.day_change < 0;
+
+  const since = d.statement_value != null ? d.total - d.statement_value : null;
+  const updated = whenIN([d.prices_updated.funds, d.prices_updated.stocks].filter(Boolean).sort().at(-1));
+
+  const points: Point[] = d.history.length >= 2 ? [...d.history.map((h) => ({ label: monthLabel(h.month), value: h.value })), { label: "Today", value: d.total, live: true }] : [];
+  const yearStart = d.history[0];
+  const yearChange = yearStart ? d.total - yearStart.value : 0;
+
+  return (
+    <section aria-labelledby="nw-h" className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end">
+      <div className="rise min-w-0">
+        <h1 id="nw-h" className="eyebrow">
+          {first ? `${first}'s ledger` : "Your ledger"}
+        </h1>
+        <p className="mt-1 text-sm text-ink-3">Net worth in Kosh</p>
+        <p className="num mt-1 font-display text-[2.5rem] font-bold leading-[1.15] tracking-tight text-ink xs:text-[2.75rem] sm:text-[3.5rem]">
+          <span className="total-rule decoration-ink/60">{inr(Math.round(shown))}</span>
+          <span className="sr-only"> total ({inr(d.total)})</span>
+        </p>
+
+        <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+          {d.day_change !== 0 ? (
+            <>
+              <span className={`num inline-flex items-baseline gap-1 rounded-sm px-1.5 py-0.5 font-semibold ${up ? "bg-gain-soft text-gain" : "bg-loss-soft text-loss"}`}>
+                <span aria-hidden>{up ? "▲" : "▼"}</span>
+                {signedInr(Math.round(d.day_change))}
+                {d.day_change_pct != null && <span className="font-medium">({pct(d.day_change_pct, 2)})</span>}
+              </span>
+              <span className="text-ink-2">
+                {up ? "up" : down ? "down" : ""} {dayLabel}
+              </span>
+            </>
+          ) : (
+            <span className="text-ink-2">No change {dayLabel}</span>
+          )}
+        </p>
+
+        {since != null && d.statement_date && !d.is_demo && (
+          <p className="mt-3 text-sm text-ink-2">
+            On your statement ({dateIN(d.statement_date)}): <span className="num font-semibold text-ink">{inr(d.statement_value)}</span>
+            {Math.abs(since) >= 1 && (
+              <>
+                {" "}
+                <span className="whitespace-nowrap">
+                  <span aria-hidden className="text-ink-3">
+                    →
+                  </span>{" "}
+                  <span className={`num font-semibold ${since >= 0 ? "text-gain" : "text-loss"}`}>{signedInr(Math.round(since))}</span> since
+                </span>
+              </>
+            )}
+          </p>
+        )}
+        <p className="mt-2 text-xs text-ink-3">
+          {updated ? `Prices updated ${updated}` : "Prices"} · fund NAVs from AMFI, stock closes from NSE
+        </p>
+      </div>
+
+      {points.length > 0 && (
+        <div className="rise min-w-0 [--d:0.1s]">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+            <h2 className="text-sm font-semibold text-ink">Last {d.history.length} months</h2>
+            <p className="num text-sm text-ink-3">
+              <span className={yearChange >= 0 ? "font-semibold text-gain" : "font-semibold text-loss"}>
+                <span aria-hidden>{yearChange >= 0 ? "▲ " : "▼ "}</span>
+                {yearChange >= 0 ? "+" : "−"}
+                {inrShort(Math.abs(yearChange))}
+              </span>{" "}
+              since {monthLabel(yearStart.month)}
+            </p>
+          </div>
+          <div className="border-b border-ink/70 pb-px">
+            <TrendChart
+              points={points}
+              height={190}
+              label={`Net worth by month, from ${inrShort(points[0].value)} in ${points[0].label} to ${inrShort(d.total)} today`}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-ink-3">Month-end values as printed on your statement; today at live prices.</p>
+        </div>
+      )}
+    </section>
+  );
+}

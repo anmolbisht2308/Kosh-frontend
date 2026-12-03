@@ -9,14 +9,50 @@ import { RecoveryCode } from "./RecoveryCode";
 
 type AuthResult = { token: string; user: User; recovery_code?: string };
 
+/* A calm centred page of the ledger: ruled paper with the red margin, one form per page. */
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-md flex-col justify-center px-4 py-10 sm:px-6">
-      <div className="card p-6 sm:p-8">{children}</div>
-      <p className="mt-6 text-center text-xs text-ink/60">🔒 Passwords are stored as a one-way hash. Your statements are read in memory and never saved.</p>
+    <main className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-[30rem] flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="ledger rise rounded-lg border border-rule-strong py-7 pl-11 pr-5 sm:py-9 sm:pl-14 sm:pr-9">{children}</div>
+      <p className="mt-5 flex items-start justify-center gap-2 text-center text-xs text-ink-3">
+        <LockIcon />
+        <span>Passwords are stored as a one-way hash. Your statements are read in memory and never saved.</span>
+      </p>
     </main>
   );
 }
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="mt-px size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="7" width="10" height="7" rx="1.5" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  );
+}
+
+function Title({ children, lead }: { children: ReactNode; lead: ReactNode }) {
+  return (
+    <>
+      <h1 className="page-title">{children}</h1>
+      <p className="mt-1.5 text-ink-2">{lead}</p>
+    </>
+  );
+}
+
+function FormError({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="flex items-start gap-2 rounded-md border border-loss/25 bg-loss-soft px-3 py-2.5 text-sm font-medium text-loss">
+      <svg viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+        <circle cx="8" cy="8" r="6.25" />
+        <path d="M8 4.75v3.75M8 11.1v.15" />
+      </svg>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+const linkCls = "font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink";
 
 /* Fields are uncontrolled and read from the form on submit: anything typed before the page finished
    loading is kept (a controlled input would be reset to "" when React takes over). */
@@ -31,12 +67,12 @@ function PasswordField({ id, label, autoComplete, hint }: { id: string; label: s
       </label>
       <div className="relative">
         <input id={id} name={id} type={show ? "text" : "password"} required minLength={autoComplete === "new-password" ? 8 : undefined} maxLength={128} autoComplete={autoComplete} className="field pr-20" aria-describedby={hint ? `${id}-hint` : undefined} />
-        <button type="button" onClick={() => setShow(!show)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl px-3 py-1.5 text-sm font-semibold text-ink/70 hover:bg-paper" aria-label={show ? "Hide password" : "Show password"}>
+        <button type="button" onClick={() => setShow(!show)} className="absolute right-1.5 top-1/2 inline-flex min-h-8 -translate-y-1/2 items-center rounded-md px-2.5 text-sm font-semibold text-ink-2 hover:bg-sunk hover:text-ink" aria-label={show ? "Hide password" : "Show password"}>
           {show ? "Hide" : "Show"}
         </button>
       </div>
       {hint && (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-ink/60">
+        <p id={`${id}-hint`} className="hint">
           {hint}
         </p>
       )}
@@ -79,9 +115,8 @@ export function LoginForm() {
   };
   return (
     <Shell>
-      <h1 className="font-display text-3xl font-semibold">Welcome back</h1>
-      <p className="mt-1 text-ink/70">Log in to see your portfolio.</p>
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate={false}>
+      <Title lead="Log in to see your portfolio.">Welcome back</Title>
+      <form onSubmit={submit} className="mt-6 space-y-5" noValidate={false}>
         <div>
           <label htmlFor="email" className="label">
             Email
@@ -89,22 +124,18 @@ export function LoginForm() {
           <input id="email" name="email" type="email" required autoComplete="email" maxLength={254} className="field" />
         </div>
         <PasswordField id="password" label="Password" autoComplete="current-password" />
-        {err && (
-          <p role="alert" className="rounded-xl bg-loss-soft px-3 py-2 text-sm font-medium text-loss">
-            {err}
-          </p>
-        )}
-        <button disabled={busy} className="btn-primary w-full">
+        {err && <FormError>{err}</FormError>}
+        <button disabled={busy} className="btn-primary min-h-11 w-full">
           {busy ? "Logging in…" : "Log in"}
         </button>
       </form>
-      <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
-        <Link href="/recover" className="font-semibold text-brand underline-offset-4 hover:underline">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule pt-4 text-sm">
+        <Link href="/recover" className={linkCls}>
           Forgot password?
         </Link>
-        <span className="text-ink/70">
+        <span className="text-ink-2">
           New here?{" "}
-          <Link href="/signup" className="font-semibold text-brand underline-offset-4 hover:underline">
+          <Link href="/signup" className={linkCls}>
             Create an account
           </Link>
         </span>
@@ -157,12 +188,11 @@ export function SignupForm() {
 
   return (
     <Shell>
-      <h1 className="font-display text-3xl font-semibold">Create your free account</h1>
-      <p className="mt-1 text-ink/70">Takes 30 seconds. No card, no phone number.</p>
-      <form onSubmit={submit} className="mt-6 space-y-4">
+      <Title lead="Takes 30 seconds. No card, no phone number.">Create your free account</Title>
+      <form onSubmit={submit} className="mt-6 space-y-5">
         <div>
           <label htmlFor="name" className="label">
-            Your name <span className="font-normal text-ink/60">(optional)</span>
+            Your name <span className="font-normal text-ink-3">(optional)</span>
           </label>
           <input id="name" name="name" autoComplete="name" maxLength={60} className="field" />
         </div>
@@ -173,24 +203,20 @@ export function SignupForm() {
           <input id="email" name="email" type="email" required autoComplete="email" maxLength={254} className="field" />
         </div>
         <PasswordField id="password" label="Password" autoComplete="new-password" hint="At least 8 characters. A short sentence is easy to remember and hard to guess." />
-        <label className="flex cursor-pointer items-start gap-3 text-sm text-ink/80">
-          <input type="checkbox" name="agree" required className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-brand)]" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-rule bg-card p-3 text-sm text-ink-2">
+          <input type="checkbox" name="agree" required className="mt-0.5 size-5 shrink-0 accent-[var(--color-ink)]" />
           <span>
             I understand Kosh shows information about my own investments and is <b>not investment advice</b>.
           </span>
         </label>
-        {err && (
-          <p role="alert" className="rounded-xl bg-loss-soft px-3 py-2 text-sm font-medium text-loss">
-            {err}
-          </p>
-        )}
-        <button disabled={busy} className="btn-primary w-full">
+        {err && <FormError>{err}</FormError>}
+        <button disabled={busy} className="btn-primary min-h-11 w-full">
           {busy ? "Creating…" : "Create account"}
         </button>
       </form>
-      <p className="mt-5 text-sm text-ink/70">
+      <p className="mt-6 border-t border-rule pt-4 text-sm text-ink-2">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <Link href="/login" className={linkCls}>
           Log in
         </Link>
       </p>
@@ -229,7 +255,12 @@ export function RecoverForm() {
   if (result?.recovery_code)
     return (
       <Shell>
-        <p className="mb-4 rounded-xl bg-brand-soft px-3 py-2 text-sm font-medium text-brand-deep">✓ Password changed. Your old recovery code no longer works.</p>
+        <p role="status" className="mb-5 flex items-start gap-2 rounded-md border border-gain/25 bg-gain-soft px-3 py-2.5 text-sm font-medium text-gain">
+          <svg viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 8.5l3.2 3L13 4.5" />
+          </svg>
+          <span>Password changed. Your old recovery code no longer works.</span>
+        </p>
         <RecoveryCode
           code={result.recovery_code}
           doneLabel="Go to my portfolio"
@@ -243,9 +274,8 @@ export function RecoverForm() {
 
   return (
     <Shell>
-      <h1 className="font-display text-3xl font-semibold">Forgot your password?</h1>
-      <p className="mt-1 text-ink/70">Use the recovery code you saved when you signed up.</p>
-      <form onSubmit={submit} className="mt-6 space-y-4">
+      <Title lead="Use the recovery code you saved when you signed up.">Forgot your password?</Title>
+      <form onSubmit={submit} className="mt-6 space-y-5">
         <div>
           <label htmlFor="email" className="label">
             Email
@@ -259,18 +289,14 @@ export function RecoverForm() {
           <input id="code" required autoComplete="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX" name="code" maxLength={40} className="field font-mono uppercase tracking-widest" />
         </div>
         <PasswordField id="password" label="New password" autoComplete="new-password" hint="At least 8 characters." />
-        {err && (
-          <p role="alert" className="rounded-xl bg-loss-soft px-3 py-2 text-sm font-medium text-loss">
-            {err}
-          </p>
-        )}
-        <button disabled={busy} className="btn-primary w-full">
+        {err && <FormError>{err}</FormError>}
+        <button disabled={busy} className="btn-primary min-h-11 w-full">
           {busy ? "Checking…" : "Set new password"}
         </button>
       </form>
-      <p className="mt-5 text-sm text-ink/70">
+      <p className="mt-6 border-t border-rule pt-4 text-sm text-ink-2">
         Lost the code too? For your safety we can&apos;t reset it another way. You can{" "}
-        <Link href="/signup" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <Link href="/signup" className={linkCls}>
           create a new account
         </Link>{" "}
         and upload your statement again in a minute.

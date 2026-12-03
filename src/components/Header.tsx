@@ -12,6 +12,7 @@ const appLinks = [
   { href: "/app", label: "Portfolio" },
   { href: "/app/upload", label: "Add statement" },
 ];
+const isOn = (path: string, href: string) => (href === "/app" ? path === "/app" || (path.startsWith("/app/") && !path.startsWith("/app/upload") && !path.startsWith("/app/settings")) : path.startsWith(href));
 
 function AccountMenu() {
   const { user, logout } = useAuth();
@@ -21,19 +22,19 @@ function AccountMenu() {
   const initial = (user.name || user.email).slice(0, 1).toUpperCase();
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} aria-label="Account" aria-haspopup="menu" aria-expanded={open} className="grid h-10 w-10 place-items-center rounded-full bg-ink font-semibold text-white">
+      <button onClick={() => setOpen(!open)} aria-label="Account" aria-haspopup="menu" aria-expanded={open} className="grid size-9 place-items-center rounded-full bg-maroon font-display text-sm font-bold text-white">
         {initial}
       </button>
       {open && (
-        <div role="menu" className="rise absolute right-0 top-12 z-50 w-60 overflow-hidden rounded-2xl bg-white p-1.5 shadow-2xl ring-1 ring-line">
-          <p className="truncate px-3 pb-1.5 pt-2 text-xs text-ink/60">{user.email}</p>
-          <Link role="menuitem" href="/app" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm hover:bg-paper">
+        <div role="menu" className="rise absolute right-0 top-11 z-50 w-60 overflow-hidden rounded-lg border border-rule bg-card p-1 shadow-pop">
+          <p className="truncate px-3 pb-1.5 pt-2 text-xs text-ink-3">{user.email}</p>
+          <Link role="menuitem" href="/app" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
             Portfolio
           </Link>
-          <Link role="menuitem" href="/app/upload" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm hover:bg-paper">
+          <Link role="menuitem" href="/app/upload" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
             Add a statement
           </Link>
-          <Link role="menuitem" href="/app/settings" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm hover:bg-paper">
+          <Link role="menuitem" href="/app/settings" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
             Settings & privacy
           </Link>
           <button
@@ -42,7 +43,7 @@ function AccountMenu() {
               setOpen(false);
               logout("/");
             }}
-            className="block w-full rounded-xl px-3 py-2.5 text-left text-sm text-loss hover:bg-loss-soft"
+            className="block w-full rounded-md px-3 py-2 text-left text-sm text-loss hover:bg-loss-soft"
           >
             Log out
           </button>
@@ -60,8 +61,8 @@ export function Header() {
   const user = ready ? auth.user : null;
   const inApp = path.startsWith("/app");
   return (
-    <header className="sticky top-0 z-50 border-b border-line/70 bg-paper/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="sticky top-0 z-50 border-b border-rule bg-paper/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
         <Link href={user ? "/app" : "/"} aria-label="Kosh home" className="shrink-0">
           <Logo />
         </Link>
@@ -71,8 +72,8 @@ export function Header() {
               <Link
                 key={l.href}
                 href={l.href}
-                aria-current={path === l.href ? "page" : undefined}
-                className={`rounded-full px-4 py-2 text-sm font-semibold ${path === l.href ? "bg-ink text-white" : "text-ink/70 hover:bg-white hover:text-ink"}`}
+                aria-current={isOn(path, l.href) ? "page" : undefined}
+                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${isOn(path, l.href) ? "bg-sunk text-ink" : "text-ink-3 hover:text-ink"}`}
               >
                 {l.label}
               </Link>
@@ -85,7 +86,7 @@ export function Header() {
           ) : user ? (
             <>
               {!inApp && (
-                <Link href="/app" className="btn-primary min-h-10 px-4 py-2 text-sm">
+                <Link href="/app" className="btn-primary">
                   My portfolio
                 </Link>
               )}
@@ -93,30 +94,16 @@ export function Header() {
             </>
           ) : (
             <>
-              <Link href="/login" className="rounded-full px-3 py-2 text-sm font-semibold text-ink/80 hover:text-ink">
+              <Link href="/login" className="btn-quiet">
                 Log in
               </Link>
-              <Link href="/signup" className="btn-primary min-h-10 px-4 py-2 text-sm">
+              <Link href="/signup" className="btn-primary">
                 Start free
               </Link>
             </>
           )}
         </div>
       </div>
-      {user && inApp && (
-        <nav aria-label="App" className="mx-auto flex max-w-6xl gap-1 px-4 pb-2 sm:hidden">
-          {appLinks.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={path === l.href ? "page" : undefined}
-              className={`flex-1 rounded-full px-3 py-2 text-center text-sm font-semibold ${path === l.href ? "bg-ink text-white" : "bg-white text-ink/70 ring-1 ring-line"}`}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-      )}
     </header>
   );
 }

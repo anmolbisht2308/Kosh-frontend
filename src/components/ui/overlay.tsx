@@ -90,19 +90,22 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, []);
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden />
       <div
         ref={panel}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`rise relative max-h-[88svh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl outline-none sm:rounded-3xl ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        className={`rise relative max-h-[88svh] w-full overflow-y-auto overscroll-contain rounded-t-xl border border-rule bg-card px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-pop outline-none sm:rounded-xl sm:px-6 sm:pb-6 sm:pt-5 ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="font-display text-2xl font-semibold leading-tight">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-paper hover:text-ink">
-            ✕
+        <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-rule-strong sm:hidden" />
+        <div className="mb-4 flex items-start justify-between gap-4 border-b border-rule pb-3">
+          <h2 className="font-display text-xl font-bold leading-snug text-ink">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-sunk hover:text-ink">
+            <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
           </button>
         </div>
         {children}

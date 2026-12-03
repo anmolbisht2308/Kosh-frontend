@@ -1,0 +1,41 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/* Sections of the signed-in app. A ledger has tabs down its edge; ours sit under the header. */
+export const SECTIONS = [
+  { href: "/app", label: "Overview" },
+  { href: "/app/holdings", label: "Holdings" },
+  { href: "/app/exposure", label: "Exposure" },
+  { href: "/app/fees", label: "Fees" },
+  { href: "/app/insights", label: "Insights" },
+] as const;
+
+export function AppNav() {
+  const path = usePathname();
+  if (path.startsWith("/app/upload") || path.startsWith("/app/settings")) return null;
+  return (
+    <nav aria-label="Portfolio sections" className="sticky top-14 z-40 border-b border-rule bg-paper/95 backdrop-blur-md sm:top-16">
+      <div className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
+        {SECTIONS.map((s) => {
+          const active = s.href === "/app" ? path === "/app" : path.startsWith(s.href);
+          return (
+            <Link
+              key={s.href}
+              href={s.href}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex h-11 shrink-0 items-center px-3 text-sm font-medium transition-colors ${active ? "text-ink" : "text-ink-3 hover:text-ink"}`}
+            >
+              {s.label}
+              {active && <span className="absolute inset-x-3 -bottom-px h-[3px] rounded-t-full bg-haldi" />}
+            </Link>
+          );
+        })}
+        <Link href="/app/upload" className="ml-auto flex h-11 shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-ink-3 hover:text-ink sm:hidden">
+          + Statement
+        </Link>
+      </div>
+    </nav>
+  );
+}

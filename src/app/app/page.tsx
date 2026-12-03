@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { RequireAuth } from "@/components/RequireAuth";
-import { Dashboard } from "@/components/dashboard/Dashboard";
+import { Overview } from "@/components/overview/Overview";
 
 export const metadata: Metadata = { title: "My portfolio" };
 
 export default function Page() {
   return (
     <RequireAuth>
-      <Dashboard />
+      <Overview />
     </RequireAuth>
   );
 }

@@ -12,7 +12,7 @@ test("focused text fields show one green border, no extra ring", async ({ page }
     return { outline: c.outlineStyle, border: c.borderTopColor };
   });
   expect(s.outline).toBe("none");
-  expect(s.border).toBe("rgb(11, 107, 79)");
+  expect(s.border).toBe("rgb(26, 23, 18)"); // ink border, with a haldi halo (no second outline)
 });
 
 test("keyboard focus on links and buttons shows a ring", async ({ page }, info) => {
@@ -27,7 +27,7 @@ test.describe("signed in", () => {
   test.use({ storageState: statePath("demo") });
 
   test("account menu closes on outside tap, on Esc, and when a popup opens", async ({ page }) => {
-    await page.goto("/app");
+    await page.goto("/app/holdings");
     const menu = page.getByRole("menu");
     await page.getByRole("button", { name: "Account" }).click();
     await expect(menu).toBeVisible();
@@ -45,7 +45,7 @@ test.describe("signed in", () => {
   });
 
   test("a popup locks page scroll, takes focus, and gives it back when closed", async ({ page }) => {
-    await page.goto("/app");
+    await page.goto("/app/holdings");
     const fund = page.getByRole("button", { name: /Parag Parikh Flexi Cap/ });
     await fund.click();
     await expect(page.getByRole("dialog")).toBeFocused();
@@ -60,8 +60,8 @@ test.describe("signed in", () => {
 test("phone: the dashboard header nav and tabs fit without sideways scrolling", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "phone only");
   await asNewUser(page, { demo: true });
-  await page.goto("/app");
-  await expect(page.getByRole("tab", { name: /Mutual funds/ })).toBeVisible();
+  await page.goto("/app/holdings");
+  await expect(page.getByRole("tab", { name: /Funds/ })).toBeVisible();
   const tabs = await page.getByRole("tablist").boundingBox();
   expect(tabs!.x + tabs!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });

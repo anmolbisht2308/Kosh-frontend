@@ -52,7 +52,7 @@ async function check(page: Page, path: string, ready?: RegExp) {
 }
 
 test.describe("public", () => {
-  test("landing", ({ page }) => check(page, "/", /One honest view/));
+  test("landing", ({ page }) => check(page, "/", /Your whole portfolio/));
   test("sign up", ({ page }) => check(page, "/signup", /Create your free account/));
   test("log in", ({ page }) => check(page, "/login", /Welcome back/));
   test("recover", ({ page }) => check(page, "/recover", /Forgot your password/));

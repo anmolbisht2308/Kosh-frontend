@@ -75,30 +75,58 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 /* ---------- types mirrored from the API ---------- */
 export type User = { id: string; email: string; name?: string | null };
 
+/** One account / folio a position sits in (the same ISIN can be in several). */
+export type Lot = { id: string; account?: string | null; held_in: "folio" | "demat"; folio?: string | null; units?: number; qty?: number; price?: number; value: number; cost?: number | null; has_transactions?: boolean };
+
+/** Public fund facts (Kuvera scheme data): expense ratio, risk, category, trailing returns. */
+export type FundMeta = {
+  short_name?: string | null;
+  name?: string | null;
+  expense_ratio?: number | null;
+  expense_ratio_date?: string | null;
+  direct?: boolean;
+  fund_category?: string | null;
+  category?: string | null;
+  risk?: string | null;
+  aum_cr?: number | null;
+  manager?: string | null;
+  start_date?: string | null;
+  returns?: { "1y"?: number | null; "3y"?: number | null; "5y"?: number | null; as_of?: string | null };
+  fund_house?: string | null;
+};
+
 export type Fund = {
   id: string;
+  kind: "mf";
   name: string;
+  statement_name?: string;
   isin?: string;
   amc?: string | null;
-  folio?: string | null;
-  held_in: "folio" | "demat";
   units: number;
   price?: number;
   price_date?: string;
+  price_source?: "nse" | null;
   value: number;
   cost?: number | null;
+  cost_complete?: boolean;
   gain?: number;
+  gain_pct?: number | null;
   xirr?: number | null;
   day_change?: number;
-  plan: "direct" | "regular";
+  plan: "direct" | "regular" | "etf" | null;
   asset: string;
   category?: string | null;
-  has_transactions: boolean;
+  held_in: ("folio" | "demat")[];
+  lots: Lot[];
+  meta?: FundMeta;
+  direct_twin?: { name?: string | null; expense_ratio?: number | null };
 };
 
 export type Stock = {
   id: string;
+  kind: "stock";
   name: string;
+  statement_name?: string;
   isin: string;
   symbol?: string | null;
   qty: number;
@@ -106,7 +134,9 @@ export type Stock = {
   price_date?: string;
   value: number;
   day_change?: number;
-  account: string;
+  lots: Lot[];
+  sector?: string | null;
+  cap?: "large" | "mid" | "small" | null;
 };
 
 export type Bond = { id: string; name: string; isin: string; qty: number; value: number; coupon?: number | null; maturity?: string | null; account: string };
@@ -117,7 +147,7 @@ export type Insight = {
   tone: "warn" | "info";
   title: string;
   body: string;
-  rows: { name: string; value?: number; yearly?: number; gap?: number; direct_name?: string }[];
+  rows: { name: string; value?: number; yearly?: number; gap?: number; direct_name?: string; detail?: string }[];
 };
 
 export type Statement = {
@@ -133,6 +163,40 @@ export type Statement = {
   /** Each account's total as printed on the statement, next to what Kosh itemised (eCAS only). */
   accounts?: { label: string; kind: "cdsl" | "nsdl" | "folios" | "nps"; statement: number | null; read: number }[];
   statement_total?: number;
+  /** Month-end portfolio value printed on NSDL/CDSL statements (up to 12 months). */
+  history?: { month: string; value: number }[];
+  mix?: Record<string, number>;
+};
+
+export type Costs = {
+  yearly: number;
+  weighted_expense_ratio: number | null;
+  /** Share of fund value we have an expense ratio for. */
+  coverage: number | null;
+  switch_saving: number;
+  ten_year_cost: number;
+  rows: { id: string; isin?: string; name: string; plan: Fund["plan"]; value: number; expense_ratio: number; yearly: number; estimated?: boolean; direct_expense_ratio?: number; direct_name?: string; saving?: number }[];
+};
+
+/** Exposure: what you really own. Stocks are classified exactly (AMFI market-cap list, NSE industries);
+ *  each equity fund's large/mid/small split is estimated from SEBI's rules for its category. */
+export type Exposure = {
+  available: boolean;
+  as_of?: string | null;
+  /** Share of Indian equity classified exactly (your direct stocks). The rest is estimated from fund categories. */
+  coverage: number;
+  equity_value: number;
+  /** Your biggest direct stock exposures (summed across accounts). */
+  companies: { name: string; isin?: string | null; symbol?: string | null; value: number; share: number; direct: number; via_funds: number; funds: { name: string; value: number }[]; sector?: string | null; cap?: "large" | "mid" | "small" | null }[];
+  /** Direct stocks only (exact). */
+  sectors: { name: string; value: number; share: number }[];
+  /** Indian equity: stocks exact + equity funds estimated. */
+  market_cap: { key: "large" | "mid" | "small" | "other"; label: string; value: number; share: number }[];
+  geography: { key: "india" | "international"; label: string; value: number; share: number }[];
+  /** Funds in the same SEBI category (they tend to own the same companies). */
+  overlap: { category: string; funds: string[]; value: number }[];
+  fund_categories: { name: string; value: number; count: number }[];
+  notes: string[];
 };
 
 export type Portfolio =
@@ -148,10 +212,17 @@ export type Portfolio =
       statement_value?: number;
       statement_date?: string | null;
       day_change: number;
+      day_change_pct?: number | null;
       xirr: number | null;
-      mf: { value: number; invested: number; gain: number; cost_known_for: number; count: number };
-      stocks: { value: number; count: number };
+      /** invested = cost of the funds where the statement gives one; invested_value = their value today. */
+      mf: { value: number; invested: number; invested_value: number; gain: number; cost_known_for: number; count: number; lots: number };
+      stocks: { value: number; count: number; lots: number };
       allocation: { key: string; label: string; value: number; share: number }[];
+      accounts: { label: string; kind: string; value: number; count: number; statement?: number | null }[];
+      history: { month: string; value: number }[];
+      movers: { id: string; name: string; kind: "mf" | "stock"; day_change: number; value: number }[];
+      costs: Costs;
+      exposure?: Exposure;
       holdings: { mf: Fund[]; stocks: Stock[]; bonds: Bond[]; nps: Nps };
       insights: Insight[];
     };

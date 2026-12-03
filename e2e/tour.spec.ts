@@ -47,6 +47,7 @@ test("app", async ({ page }, info) => {
   await page.getByRole("button", { name: "Account" }).click();
   await snap(page, info, "12-account-menu");
   await page.keyboard.press("Escape");
+  await page.goto("/app/holdings");
   await page.getByRole("button", { name: /HDFC Mid Cap/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await snap(page, info, "13-fund-sheet");

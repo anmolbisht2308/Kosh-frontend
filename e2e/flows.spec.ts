@@ -77,19 +77,20 @@ test.describe("portfolio", () => {
     await expect(page.getByText(/Regular plans? (cost|in)/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Where your money is" })).toBeVisible();
     await expect(page.getByRole("img", { name: /Equity funds \d+%/ })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /Mutual funds 6/ })).toBeVisible();
+    await page.goto("/app/holdings");
+    await expect(page.getByRole("tab", { name: /Funds 6/ })).toBeVisible();
     await page.getByRole("tab", { name: /Stocks 7/ }).click();
     // a table on desktop, a list on phones; either way RELIANCE is visible
     await expect(page.getByRole("tabpanel", { name: "Stocks" }).getByText("RELIANCE", { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
   test("opening a fund shows its details and every transaction; Esc closes it", async ({ page }) => {
-    await page.goto("/app");
+    await page.goto("/app/holdings");
     await page.getByRole("button", { name: /Parag Parikh Flexi Cap/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("XIRR (yearly return)")).toBeVisible();
-    await expect(dialog.getByRole("row")).toHaveCount(37); // header + 36 monthly SIPs
+    await expect(dialog.getByRole("table", { name: "Transactions" }).getByRole("row")).toHaveCount(37); // header + 36 monthly SIPs
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });

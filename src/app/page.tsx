@@ -1,48 +1,14 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
+import { LedgerStory } from "@/components/landing/LedgerStory";
+import { BahiCover, Coins, Gullak, Kalam } from "@/components/ui/Illustrations";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
-
-const steps = [
-  { n: "1", title: "Get your free CAS", text: "NSDL or CDSL emails it to demat holders every month. CAMS sends a mutual-fund one in minutes. Both are free." },
-  { n: "2", title: "Upload the PDF", text: "Add the password (usually your PAN). We read it in memory and throw the file away." },
-  { n: "3", title: "See everything", text: "Every fund and stock in one place, valued at today's prices, with the costs and returns you can't see anywhere else." },
-];
-
-const icons: Record<string, React.ReactNode> = {
-  growth: <path d="M4 17l5-5 4 4 7-8M15 8h5v5" />,
-  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h3" />,
-  layers: <path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" />,
-  refresh: <path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4" />,
-};
-
-function Icon({ name }: { name: string }) {
-  return (
-    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand" aria-hidden>
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        {icons[name]}
-      </svg>
-    </span>
-  );
-}
-
-const features = [
-  { icon: "growth", title: "Your real yearly return", text: "XIRR on every fund, worked out from each SIP and redemption, not a rough average." },
-  { icon: "receipt", title: "What commissions cost you", text: "If you hold Regular plans, see roughly how much less they returned than the Direct plan of the same fund, in rupees a year." },
-  { icon: "layers", title: "Funds and shares together", text: "Mutual funds from CAMS and KFintech plus stocks, bonds and NPS from your demat, counted once." },
-  { icon: "refresh", title: "Fresh prices every day", text: "Fund NAVs from AMFI and stock closing prices from NSE, updated automatically." },
-];
-
-const privacy = [
-  "Your PDF and its password are never stored",
-  "No PAN, phone number or address kept",
-  "No bank or broker login, ever",
-  "Delete everything in one click",
-];
 
 const faqs = [
   {
     q: "What is Kosh?",
-    a: "Kosh (कोश, \u201ctreasury\u201d) is a free portfolio tracker for Indian investors. Upload the CAS statement from CAMS, KFintech, NSDL or CDSL and Kosh shows all your mutual funds and stocks in one place, valued at today's prices.",
+    a: "Kosh (कोश, “treasury”) is a free portfolio tracker for Indian investors. Upload the CAS statement from CAMS, KFintech, NSDL or CDSL and Kosh shows all your mutual funds and stocks in one place, valued at today's prices.",
   },
   {
     q: "Is it really free?",
@@ -66,48 +32,6 @@ const faqs = [
   },
 ];
 
-function Preview() {
-  const rows = [
-    { name: "Parag Parikh Flexi Cap", plan: "Direct", value: "₹4,61,509", ret: "+17.1%" },
-    { name: "HDFC Mid Cap", plan: "Regular", value: "₹2,36,784", ret: "+18.9%" },
-    { name: "SBI Large Cap", plan: "Regular", value: "₹1,33,720", ret: "+10.9%" },
-  ];
-  return (
-    <div className="relative" aria-hidden>
-      <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-gradient-to-br from-brand-soft via-transparent to-gold-soft blur-2xl" />
-      <div className="rounded-[2rem] bg-ink p-6 text-white shadow-2xl">
-        <p className="text-sm text-white/70">Sample portfolio</p>
-        <p className="num mt-1 font-display text-4xl font-semibold">₹14,33,717</p>
-        <p className="mt-2 text-sm text-white/80">
-          Funds growing at <b className="text-white">+14.4%</b> a year
-        </p>
-        <div className="mt-5 flex h-3 gap-[2px] overflow-hidden rounded-full">
-          <span className="w-[67%] bg-a-equity" />
-          <span className="w-[24%] bg-a-stocks" />
-          <span className="w-[9%] bg-a-debt" />
-        </div>
-      </div>
-      <div className="-mt-4 ml-4 mr-2 rounded-3xl bg-white p-4 shadow-xl ring-1 ring-line sm:ml-10">
-        {rows.map((r) => (
-          <div key={r.name} className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{r.name}</p>
-              <span className={`text-[11px] font-semibold ${r.plan === "Direct" ? "text-brand-deep" : "text-gold-deep"}`}>{r.plan}</span>
-            </div>
-            <div className="text-right">
-              <p className="num text-sm font-semibold">{r.value}</p>
-              <p className="num text-xs text-gain">{r.ret} a yr</p>
-            </div>
-          </div>
-        ))}
-        <div className="mt-2 rounded-2xl bg-gold-soft px-3 py-2.5 text-xs">
-          <b>⚠ Regular plans cost you about ₹3,676 a year</b>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function StructuredData() {
   const data = {
     "@context": "https://schema.org",
@@ -130,128 +54,375 @@ function StructuredData() {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
+/* ───────────── hero copy (sits above the ledger in the scroll story) ───────────── */
+
+function Intro() {
+  return (
+    <div className="mx-auto max-w-3xl px-4 pt-7 text-center sm:px-6 sm:pt-12">
+      <p className="eyebrow">Free for every Indian investor</p>
+      <h1 id="hero-title" className="mt-3 font-display text-[2.15rem] font-bold leading-[1.15] tracking-tight text-ink xs:text-[2.4rem] sm:text-5xl lg:text-[3.6rem]">
+        Your whole portfolio, in{" "}
+        <span className="underline decoration-haldi decoration-[5px] underline-offset-[0.18em] [text-decoration-skip-ink:none]">one ledger</span>.
+      </h1>
+      <p className="mx-auto mt-4 max-w-xl text-[0.95rem] text-ink-2 sm:text-lg">
+        Kosh reads the free CAS statement from CAMS, KFintech, NSDL or CDSL and lists every mutual fund, ETF and stock you own at today&apos;s prices. Nothing to link, no broker login.
+      </p>
+      <div className="mt-5 flex justify-center gap-3 sm:mt-7">
+        <Link href="/signup" className="btn-primary min-h-11 px-5 text-[0.95rem]">
+          Start free
+        </Link>
+        <a href="#how" className="btn-ghost min-h-11 px-5 text-[0.95rem]">
+          How it works
+        </a>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────── what the ledger shows: five entries, each with its own small specimen ───────────── */
+
+function Specimen({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div className="panel p-4 sm:p-5" role="img" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+
+const TREND = [7.62, 7.9, 7.71, 8.12, 8.4, 8.31, 8.77, 9.05, 8.86, 9.38, 9.71, 10.07];
+
+const shows: { key: string; title: string; text: string; specimen: ReactNode }[] = [
+  {
+    key: "Overview",
+    title: "What it's all worth, and how it moved",
+    text: "Your net worth across every account, today's change, and twelve months of history. With a detailed CAS, Kosh also works out your real yearly return (XIRR) from each SIP and redemption. Fund NAVs from AMFI and share prices from NSE, every day.",
+    specimen: (
+      <Specimen label="Sample: net worth ₹10,06,793, up ₹3,214 today, rising over 12 months">
+        <p className="eyebrow">Net worth</p>
+        <p className="num mt-1 font-display text-[1.75rem] font-bold leading-tight">₹10,06,793</p>
+        <p className="num text-sm font-semibold text-gain">▲ +₹3,214 today</p>
+        <svg viewBox="0 0 240 64" className="mt-3 h-16 w-full" preserveAspectRatio="none" aria-hidden>
+          <path
+            d={`${TREND.map((v, i) => `${i ? "L" : "M"}${(i * 240) / 11},${(58 - ((v - 7.4) / 2.9) * 52).toFixed(1)}`).join(" ")} L240,64 L0,64 Z`}
+            fill="var(--color-haldi-soft)"
+          />
+          <path d={TREND.map((v, i) => `${i ? "L" : "M"}${(i * 240) / 11},${(58 - ((v - 7.4) / 2.9) * 52).toFixed(1)}`).join(" ")} fill="none" stroke="var(--color-ink)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        </svg>
+        <p className="mt-1 flex justify-between text-[11px] text-ink-3">
+          <span>Dec 2025</span>
+          <span>Today</span>
+        </p>
+      </Specimen>
+    ),
+  },
+  {
+    key: "Holdings",
+    title: "Every holding, counted once",
+    text: "Funds from CAMS and KFintech, shares and ETFs from your NSDL and CDSL demat accounts, merged across folios and accounts into one list. Sort it, search it, see each fund's plan, units and cost.",
+    specimen: (
+      <Specimen label="Sample: three accounts merged into one holdings list">
+        <div className="flex flex-wrap gap-1.5">
+          {["CDSL demat", "NSDL demat", "CAMS folios"].map((a) => (
+            <span key={a} className="badge">
+              {a}
+            </span>
+          ))}
+        </div>
+        <p className="my-2 flex items-center gap-2 text-xs text-ink-3">
+          <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M8 3v10M4 9l4 4 4-4" />
+          </svg>
+          one list
+        </p>
+        <ul className="divide-y divide-rule border-y border-rule text-sm">
+          {[
+            ["Parag Parikh Flexi Cap", "Direct", "border-gain text-gain", "₹4,61,509", "2 folios"],
+            ["HDFC Mid Cap", "Regular", "border-haldi-ink text-haldi-ink", "₹2,36,784", "1 folio"],
+            ["Nippon India Gold BeES", "ETF", "border-ink-3 text-ink-2", "₹1,14,960", "2 demats"],
+          ].map(([n, s, c, v, f]) => (
+            <li key={n} className="flex items-center justify-between gap-3 py-2">
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{n}</span>
+                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-3">
+                  <span className={`stamp ${c}`}>{s}</span>
+                  {f}
+                </span>
+              </span>
+              <span className="num shrink-0 font-semibold">{v}</span>
+            </li>
+          ))}
+        </ul>
+      </Specimen>
+    ),
+  },
+  {
+    key: "Exposure",
+    title: "What you really own",
+    text: "How your money splits across large, mid and small companies, India and abroad, and which sectors your shares sit in. Your own shares are classified exactly; your funds are placed by the rules for their category.",
+    specimen: (
+      <Specimen label="Sample: 48% large cap, 33% mid cap, 19% small cap; 94% India, 6% abroad">
+        <p className="eyebrow">Company size</p>
+        <div className="mt-2 flex h-3 overflow-hidden rounded-[3px] border border-ink">
+          <span className="w-[48%] bg-a-equity" style={{ borderRight: "1.5px solid var(--color-card)" }} />
+          <span className="w-[33%] bg-a-equity/70" style={{ borderRight: "1.5px solid var(--color-card)" }} />
+          <span className="w-[19%] bg-a-equity/40" />
+        </div>
+        <ul className="mt-2.5 space-y-1 text-[13px]">
+          {[
+            ["Large cap", "48%"],
+            ["Mid cap", "33%"],
+            ["Small cap", "19%"],
+          ].map(([k, v]) => (
+            <li key={k} className="flex items-center justify-between gap-2">
+              <span>{k}</span>
+              <span className="num font-semibold">{v}</span>
+            </li>
+          ))}
+          <li className="flex items-center justify-between gap-2 border-t border-rule pt-1.5">
+            <span>India · abroad</span>
+            <span className="num font-semibold">94% · 6%</span>
+          </li>
+        </ul>
+      </Specimen>
+    ),
+  },
+  {
+    key: "Fees",
+    title: "What your funds cost a year",
+    text: "Expense ratios turned into rupees: what each fund takes from you every year. If you hold Regular plans, see roughly how much less you would pay in the Direct plan of the same fund.",
+    specimen: (
+      <Specimen label="Sample: funds cost ₹8,140 a year; Direct plans would cost about ₹3,676 a year less">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="eyebrow">Fund costs</p>
+            <p className="num mt-1 font-display text-[1.75rem] font-bold leading-tight">
+              ₹8,140 <span className="font-sans text-sm font-medium text-ink-3">a year</span>
+            </p>
+          </div>
+          <Coins className="w-14 shrink-0" />
+        </div>
+        <div className="mt-3 border-t border-rule pt-3 text-sm">
+          <p className="flex items-center gap-2">
+            <span className="stamp border-haldi-ink text-haldi-ink">Regular</span>
+            <svg viewBox="0 0 16 16" className="size-3.5 text-ink-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+            <span className="stamp border-gain text-gain">Direct</span>
+          </p>
+          <p className="mt-1.5 text-ink-2">
+            about <b className="num text-gain">₹3,676 a year</b> less
+          </p>
+        </div>
+      </Specimen>
+    ),
+  },
+  {
+    key: "Insights",
+    title: "Plain notes, not tips",
+    text: "Short facts worth knowing about your own money: how concentrated you are, which funds overlap, what Regular plans cost. Kosh never tells you what to buy or sell.",
+    specimen: (
+      <Specimen label="Sample notes: top 3 funds are 64% of your mutual funds; three of your funds are flexi cap funds">
+        <ul className="space-y-2.5 text-sm">
+          <li className="flex gap-2.5">
+            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-ink" />
+            <span>
+              Your top 3 funds are <b className="num">64%</b> of your mutual funds.
+            </span>
+          </li>
+          <li className="flex gap-2.5 border-t border-rule pt-2.5">
+            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-ink" />
+            <span>
+              <b className="num">3</b> of your funds are flexi cap funds, which tend to own the same big companies.
+            </span>
+          </li>
+        </ul>
+      </Specimen>
+    ),
+  },
+];
+
+const steps = [
+  { title: "Download your free CAS", text: "NSDL or CDSL emails demat holders one every month. For mutual funds with full SIP history, request one from CAMS in a minute. Both are free." },
+  { title: "Upload it with its password", text: "Usually your PAN in capitals for NSDL and CDSL, or the password you set at CAMS. Kosh reads it in memory; the PDF is never stored." },
+  { title: "See everything", text: "Every fund, ETF and stock at today's prices, with returns, costs and what you really own. Upload a fresh statement whenever you like." },
+];
+
+const privacy = [
+  ["Your PDF and its password", "never stored"],
+  ["PAN, phone number, address", "not kept"],
+  ["Bank or broker login", "never asked for"],
+  ["Buying, selling, moving money", "impossible"],
+  ["Deleting everything", "one click"],
+];
+
 export default function Landing() {
   return (
     <main className="overflow-x-clip">
       <StructuredData />
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 md:grid-cols-[1.1fr_1fr] md:pb-24 md:pt-16">
-        <div className="rise">
-          <p className="eyebrow">Kosh · free for every Indian investor</p>
-          <h1 className="mt-3 font-display text-[2.6rem] font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-            All your mutual funds and stocks. <span className="text-brand">One honest view.</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-ink/75">Upload the free CAS statement you already get. See what everything is worth today, your true return, and what Regular plans quietly cost you.</p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup" className="btn-primary px-6 text-base">
+
+      <LedgerStory intro={<Intro />} />
+
+      {/* reads-from strip: a quiet proof line right after the story */}
+      <div className="border-y border-rule bg-card">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-5 text-center sm:flex-row sm:justify-center sm:gap-5 sm:px-6">
+          <p className="eyebrow">Reads statements from</p>
+          <ul className="flex flex-wrap justify-center gap-2">
+            {["CAMS", "KFintech", "NSDL", "CDSL"].map((x) => (
+              <li key={x} className="stamp border-ink-3 px-2 py-0.5 text-xs text-ink-2">
+                {x}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <section aria-labelledby="shows-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+        <div className="grid gap-10 lg:grid-cols-[20rem_1fr] lg:gap-16">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <p className="eyebrow">What your ledger shows</p>
+            <h2 id="shows-title" className="mt-2 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              The numbers your apps don&apos;t add up for you
+            </h2>
+            <p className="mt-4 text-ink-2">Five sections, one statement. Everything is worked out from what you actually hold, never from a model portfolio.</p>
+            <Kalam className="mt-8 hidden w-40 lg:block" />
+          </div>
+          <ol className="border-t border-rule-strong">
+            {shows.map((s, i) => (
+              <li key={s.key} className="grid gap-5 border-b border-rule py-8 sm:grid-cols-[minmax(0,1fr)_18rem] sm:gap-8 md:py-10">
+                <div>
+                  <p className="flex items-baseline gap-3">
+                    <span className="num font-display text-sm font-bold text-maroon">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="eyebrow">{s.key}</span>
+                  </p>
+                  <h3 className="mt-2 font-display text-xl font-bold leading-snug sm:text-2xl">{s.title}</h3>
+                  <p className="mt-2 text-ink-2">{s.text}</p>
+                </div>
+                {s.specimen}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="mt-6 text-sm text-ink-3">Figures above are a sample portfolio, not real data.</p>
+      </section>
+
+      <section id="how" aria-labelledby="how-title" className="border-y border-rule bg-card py-16 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <p className="eyebrow">How it works</p>
+          <h2 id="how-title" className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Three steps, about two minutes
+          </h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
+            {steps.map((s, i) => (
+              <li key={s.title} className="relative grid grid-cols-[2.5rem_1fr] gap-4 md:block">
+                {i < steps.length - 1 && (
+                  <span aria-hidden className="absolute -bottom-8 left-[18.5px] top-10 w-[3px] bg-haldi md:-right-10 md:bottom-auto md:left-10 md:top-[18.5px] md:h-[3px] md:w-auto" />
+                )}
+                <span className="num relative grid size-10 place-items-center rounded-full border-2 border-ink bg-card font-display text-base font-bold">{i + 1}</span>
+                <div className="md:mt-5">
+                  <h3 className="text-lg font-semibold">{s.title}</h3>
+                  <p className="mt-1.5 text-ink-2">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <Link href="/signup" className="btn-primary min-h-11 px-5">
               Start free
             </Link>
-            <a href="#how" className="btn-ghost px-6 text-base">
-              How it works
-            </a>
+            <span className="text-sm text-ink-3">No card, no phone number.</span>
           </div>
-          <p className="mt-4 text-sm text-ink/60">No broker login · No card · Not investment advice</p>
-          <div className="mt-8 border-t border-line pt-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/65">Reads statements from</p>
-            <ul className="mt-2.5 flex flex-wrap gap-2 text-sm font-semibold text-ink/70">
-              {["CAMS", "KFintech", "NSDL", "CDSL"].map((x) => (
-                <li key={x} className="rounded-full bg-white px-3 py-1 ring-1 ring-line">
-                  {x}
+        </div>
+      </section>
+
+      <section aria-labelledby="privacy-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+        <div className="grid items-center gap-10 md:grid-cols-[1fr_minmax(0,28rem)] md:gap-16">
+          <div>
+            <p className="eyebrow">Private by design</p>
+            <h2 id="privacy-title" className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              Your statement is read, not kept
+            </h2>
+            <p className="mt-4 max-w-lg text-ink-2">
+              Kosh opens your PDF in memory, writes down the list of holdings and throws the file away. It can&apos;t trade, can&apos;t withdraw and never sees your bank. Passwords are stored only as a one-way hash.
+            </p>
+            <Gullak className="mt-8 hidden w-24 md:block" />
+          </div>
+          <div className="ledger rounded-lg border border-rule-strong pb-2 pl-12 pr-5 pt-8">
+            <p className="flex h-8 items-center font-display text-[15px] font-bold">What Kosh keeps</p>
+            <ul>
+              {privacy.map(([what, how]) => (
+                <li key={what} className="flex min-h-8 items-center justify-between gap-3 text-sm">
+                  <span>{what}</span>
+                  <span className="flex shrink-0 items-center gap-1.5 font-semibold text-gain">
+                    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M3 8.5l3.2 3L13 4.5" />
+                    </svg>
+                    {how}
+                  </span>
                 </li>
               ))}
             </ul>
           </div>
         </div>
-        <Preview />
       </section>
 
-      <section id="how" className="border-y border-line bg-white/60 py-16 md:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <p className="eyebrow">How it works</p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Three steps, about two minutes</h2>
-          <ol className="mt-10 grid gap-5 md:grid-cols-3">
-            {steps.map((s) => (
-              <li key={s.n} className="card p-6">
-                <span className="num grid h-10 w-10 place-items-center rounded-full bg-brand font-semibold text-white">{s.n}</span>
-                <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
-                <p className="mt-1.5 text-ink/70">{s.text}</p>
-              </li>
+      <section id="faq" aria-labelledby="faq-title" className="border-t border-rule bg-card py-16 md:py-24">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <h2 id="faq-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Questions about Kosh
+          </h2>
+          <div className="mt-8 border-t border-rule-strong">
+            {faqs.map((f) => (
+              <details key={f.q} className="group border-b border-rule">
+                <summary className="flex min-h-14 list-none items-center justify-between gap-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-rule-strong text-ink-2 transition-transform duration-200 group-open:rotate-45" aria-hidden>
+                    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M8 3v10M3 8h10" />
+                    </svg>
+                  </span>
+                </summary>
+                <p className="pb-5 pr-10 text-ink-2">{f.a}</p>
+              </details>
             ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <p className="eyebrow">What you&apos;ll see</p>
-        <h2 className="mt-2 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl">The numbers your app and your distributor don&apos;t show you</h2>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          {features.map((f) => (
-            <div key={f.title} className="card flex gap-4 p-6">
-              <Icon name={f.icon} />
-              <div>
-                <h3 className="text-lg font-semibold">{f.title}</h3>
-                <p className="mt-1 text-ink/70">{f.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-ink py-16 text-white md:py-24">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 md:grid-cols-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-gold">Private by design</p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Your statement is read, not kept</h2>
-            <p className="mt-4 text-white/75">Kosh opens your PDF in memory, pulls out the list of holdings, and discards the file. It can&apos;t trade, can&apos;t withdraw, and never sees your bank.</p>
           </div>
-          <ul className="grid gap-3 self-center">
-            {privacy.map((p) => (
-              <li key={p} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
-                <span className="text-[#7be0b3]" aria-hidden>
-                  ✓
-                </span>
-                {p}
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
-      <section id="faq" className="mx-auto max-w-3xl px-4 py-16 sm:px-6 md:py-24">
-        <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Questions about Kosh</h2>
-        <div className="mt-8 divide-y divide-line rounded-3xl bg-white ring-1 ring-line">
-          {faqs.map((f) => (
-            <details key={f.q} className="group px-5 py-4 sm:px-6">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
-                {f.q}
-                <span className="text-xl text-ink/50 transition group-open:rotate-45" aria-hidden>
-                  +
-                </span>
-              </summary>
-              <p className="mt-2 text-ink/75">{f.a}</p>
-            </details>
-          ))}
+      <section aria-labelledby="cta-title" className="border-t border-rule">
+        <div className="mx-auto flex max-w-3xl flex-col items-center px-4 py-16 text-center sm:px-6 md:py-24">
+          <BahiCover className="w-28 -rotate-3 sm:w-32" />
+          <h2 id="cta-title" className="mt-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Open your own ledger
+          </h2>
+          <p className="mt-3 max-w-md text-ink-2">Free, with the statement you already have. Most people see everything in about two minutes.</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link href="/signup" className="btn-thread min-h-11 px-6 text-[0.95rem]">
+              Start free
+            </Link>
+            <Link href="/login" className="btn-quiet min-h-11 px-4 text-[0.95rem]">
+              I have an account
+            </Link>
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-        <div className="rounded-[2rem] bg-brand px-6 py-12 text-center text-white sm:px-12">
-          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">See your whole portfolio in two minutes</h2>
-          <p className="mx-auto mt-3 max-w-xl text-white/85">Free. No broker login. Try it with a sample portfolio first if you like.</p>
-          <Link href="/signup" className="btn mt-7 bg-white px-6 text-base text-brand-deep hover:bg-paper">
-            Create free account
-          </Link>
-        </div>
-      </section>
-
-      <footer className="border-t border-line py-8">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 text-sm text-ink/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-rule py-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 text-sm text-ink-3 sm:flex-row sm:items-start sm:justify-between sm:px-6">
           <div className="flex flex-col gap-2">
             <Logo className="text-base text-ink" />
-            <nav aria-label="Footer" className="flex gap-4">
-              <Link href="/signup" className="hover:text-ink">Sign up</Link>
-              <Link href="/login" className="hover:text-ink">Log in</Link>
-              <a href="#how" className="hover:text-ink">How it works</a>
-              <a href="#faq" className="hover:text-ink">FAQ</a>
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
+              <Link href="/signup" className="inline-flex min-h-10 items-center hover:text-ink">
+                Sign up
+              </Link>
+              <Link href="/login" className="inline-flex min-h-10 items-center hover:text-ink">
+                Log in
+              </Link>
+              <a href="#how" className="inline-flex min-h-10 items-center hover:text-ink">
+                How it works
+              </a>
+              <a href="#faq" className="inline-flex min-h-10 items-center hover:text-ink">
+                FAQ
+              </a>
             </nav>
           </div>
           <p className="max-w-xl">Kosh shows information about your own investments. It is not a SEBI-registered investment adviser and nothing here is investment advice. Prices: AMFI and NSE, end of day.</p>
