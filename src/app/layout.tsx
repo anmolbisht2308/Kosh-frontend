@@ -6,6 +6,7 @@ import { Header } from "@/components/Header";
 import { Toaster } from "@/components/ui/Toast";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
+import Script from "next/script";
 
 // Martel (Indian Type Foundry): a ledger-like serif with Latin and Devanagari drawn together, for titles and big numbers
 const display = Martel({ variable: "--kf-display", subsets: ["latin", "devanagari"], weight: ["400", "700", "800"], display: "swap" });
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Toaster />
         </AuthProvider>
+        <Script src="https://ginti.anmolbisht.workers.dev/g.js" strategy="afterInteractive" />
       </body>
     </html>
   );
