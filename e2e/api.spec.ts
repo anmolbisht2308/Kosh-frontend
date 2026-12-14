@@ -35,28 +35,52 @@ test("users only ever see their own portfolio", async () => {
   expect(fund.status).toBe(404);
 });
 
-test("uploads: size, type and password errors are friendly, and the PDF is never echoed back", async () => {
+test("uploads: type and password errors are friendly, and the file is never echoed back", async () => {
   const { token } = await signup();
-  const send = async (file: string, password: string) => {
+  const send = async (file: string, password: string, data?: string) => {
     const form = new FormData();
-    form.append("file", new Blob([fs.readFileSync(FIX(file))], { type: "application/pdf" }), file);
+    form.append("file", new Blob([data ?? fs.readFileSync(FIX(file))]), file);
     form.append("password", password);
     const res = await fetch(`${API}/api/statements`, { method: "POST", body: form, headers: { authorization: `Bearer ${token}` } });
     return { status: res.status, body: await res.json() };
   };
-  expect((await send("not-a-pdf.pdf", "")).status).toBe(400);
+  expect((await send("not-a-pdf.pdf", "")).status).toBe(422);
   const wrong = await send("locked.pdf", "nope");
-  expect(wrong.status).toBe(400);
-  expect(wrong.body.error).toContain("Wrong PDF password");
-  const notCas = await send("plain.pdf", "");
-  expect(notCas.status).toBe(422);
-  expect(JSON.stringify(notCas.body)).not.toContain("Just a test PDF");
+  expect(wrong.status).toBe(422);
+  expect(wrong.body.error).toContain("locked");
+  const plain = await send("plain.pdf", "");
+  expect(plain.status).toBe(422);
+  expect(JSON.stringify(plain.body)).not.toContain("Just a test PDF");
+});
+
+test("uploads: each holdings statement is an account, and the same account uploaded again replaces it", async () => {
+  const { token } = await signup();
+  const send = async (name: string, csv: string) => {
+    const form = new FormData();
+    form.append("file", new Blob([csv], { type: "text/csv" }), name);
+    const res = await fetch(`${API}/api/statements`, { method: "POST", body: form, headers: { authorization: `Bearer ${token}` } });
+    return { status: res.status, body: await res.json() };
+  };
+  const a = await send("zerodha-holdings.csv", "Client ID,AB1234\nInstrument,ISIN,Qty.,Avg. cost,LTP,Cur. val\nTCS,INE467B01029,4,3000,2856.55,11426.2\n");
+  expect(a.status).toBe(201);
+  expect(a.body.account.label).toBe("Zerodha ••1234");
+  const us = await send("us-holdings.csv", "Account Number,ZX990011\nSymbol,Name,Quantity,($) Market Price,($) Market Value\nAAPL,Apple,2,270,540\n");
+  expect(us.status).toBe(201);
+  expect(us.body.account.kind).toBe("us");
+  const again = await send("zerodha-holdings.csv", "Client ID,AB1234\nInstrument,ISIN,Qty.,Avg. cost,LTP,Cur. val\nTCS,INE467B01029,5,3000,2856.55,14282.75\n");
+  expect(again.body.replaced).toBe(true);
+  const p = await apiCall<{ uploads: { id: string }[]; holdings: { stocks: { qty: number }[]; us: { symbol: string }[] } }>("/api/portfolio", { token });
+  expect(p.data.uploads).toHaveLength(2);
+  expect(p.data.holdings.stocks[0].qty).toBe(5);
+  expect(p.data.holdings.us[0].symbol).toBe("AAPL");
+  const del = await apiCall(`/api/statements/${p.data.uploads[0].id}`, { method: "DELETE", token });
+  expect(del.status).toBe(200);
 });
 
 test("portfolio maths: values add up and allocation shares sum to 100%", async () => {
-  const p = await apiCall<{ total: number; mf: { value: number }; stocks: { value: number }; allocation: { share: number; value: number }[]; xirr: number }>("/api/portfolio", { token: tokenOf("demo") });
+  const p = await apiCall<{ total: number; mf: { value: number }; stocks: { value: number }; us: { value: number }; allocation: { share: number; value: number }[]; xirr: number }>("/api/portfolio", { token: tokenOf("demo") });
   const d = p.data;
-  expect(Math.abs(d.mf.value + d.stocks.value - d.total)).toBeLessThan(1);
+  expect(Math.abs(d.mf.value + d.stocks.value + d.us.value - d.total)).toBeLessThan(1);
   expect(Math.abs(d.allocation.reduce((s, a) => s + a.share, 0) - 1)).toBeLessThan(0.001);
   expect(d.xirr).toBeGreaterThan(-0.5);
   expect(d.xirr).toBeLessThan(1);

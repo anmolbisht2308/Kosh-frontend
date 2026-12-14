@@ -97,31 +97,38 @@ test.describe("portfolio", () => {
 });
 
 test.describe("uploading statements", () => {
-  test("a file that isn't a PDF is refused", async ({ page }) => {
+  test("a file that isn't a statement says what Kosh needs", async ({ page }) => {
     await asNewUser(page);
     await page.goto("/app/upload");
-    await page.locator("#cas-file").setInputFiles(FIX("not-a-pdf.pdf"));
-    await page.getByRole("button", { name: "Add to my portfolio" }).click();
-    await expect(page.locator("p[role=alert]")).toContainText("as a PDF");
+    await page.locator("#statement-files").setInputFiles(FIX("not-a-pdf.pdf"));
+    await page.getByRole("button", { name: "Add 1 statement to my portfolio" }).click();
+    await expect(page.getByRole("list", { name: "Files to add" })).toContainText("couldn't find a holdings table");
   });
 
-  test("a locked PDF with the wrong password explains where the password comes from", async ({ page }) => {
+  test("a locked PDF with the wrong password asks for its password", async ({ page }) => {
     await asNewUser(page);
     await page.goto("/app/upload");
-    await page.locator("#cas-file").setInputFiles(FIX("locked.pdf"));
-    await page.getByLabel("PDF password").fill("WRONG1234X");
-    await page.getByRole("button", { name: "Add to my portfolio" }).click();
-    await expect(page.locator("p[role=alert]")).toContainText("Wrong PDF password");
-    await expect(page.locator("p[role=alert]")).toContainText("PAN in capitals");
+    await page.locator("#statement-files").setInputFiles(FIX("locked.pdf"));
+    await page.getByLabel("Password for locked.pdf").fill("WRONG1234X");
+    await page.getByRole("button", { name: "Add 1 statement to my portfolio" }).click();
+    await expect(page.getByRole("list", { name: "Files to add" })).toContainText("This PDF is locked");
   });
 
-  test("a PDF that isn't a CAS gets a helpful message", async ({ page }) => {
+  test("several statements at once: good ones are added, bad ones say why", async ({ page }) => {
     await asNewUser(page);
     await page.goto("/app/upload");
-    await page.locator("#cas-file").setInputFiles(FIX("locked.pdf"));
-    await page.getByLabel("PDF password").fill("ABCDE1234F");
-    await page.getByRole("button", { name: "Add to my portfolio" }).click();
-    await expect(page.locator("p[role=alert]")).toContainText("couldn't read this statement");
+    await page.locator("#statement-files").setInputFiles([
+      { name: "zerodha-holdings.csv", mimeType: "text/csv", buffer: Buffer.from("Instrument,ISIN,Qty.,Avg. cost,LTP,Cur. val\nTCS,INE467B01029,4,3000,2856.55,11426.2\n") },
+      { name: "us-holdings.csv", mimeType: "text/csv", buffer: Buffer.from("Symbol,Name,Quantity,($) Market Price,($) Market Value\nAAPL,Apple,2,270,540\n") },
+      { name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("hello,world\n1,2\n") },
+    ]);
+    await page.getByRole("button", { name: "Add 3 statements to my portfolio" }).click();
+    const list = page.getByRole("list", { name: "Files to add" });
+    await expect(list).toContainText("1 stock");
+    await expect(list).toContainText("1 US stock");
+    await expect(list).toContainText("couldn't find a holdings table");
+    await page.getByRole("link", { name: "See my portfolio" }).click();
+    await expect(page.getByText("2 places your money sits")).toBeVisible();
   });
 
   test("new user can load the sample, then remove it from settings", async ({ page }) => {
@@ -131,7 +138,7 @@ test.describe("uploading statements", () => {
     await expect(page.getByText("This is a sample portfolio.")).toBeVisible();
     await page.goto("/app/settings");
     page.on("dialog", (d) => d.accept());
-    for (const label of ["CAMS CAS", "CDSL eCAS"]) {
+    for (const label of ["Sample fund app", "Sample broker", "Sample US broker"]) {
       await page.getByRole("listitem").filter({ hasText: label }).getByRole("button", { name: "Remove" }).click();
       await expect(page.getByRole("listitem").filter({ hasText: label })).toHaveCount(0);
     }

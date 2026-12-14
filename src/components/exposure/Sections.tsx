@@ -142,7 +142,7 @@ export function DirectStocks({ x, d }: { x: Exposure; d: Full }) {
 
   return (
     <section aria-labelledby="direct-h" className="space-y-8">
-      <Head id="direct-h" eyebrow="Exact" title="Stocks you hold directly" sub={`${inr(stocksTotal)} across ${plural(count, "stock")}, from your demat statement`} />
+      <Head id="direct-h" eyebrow="Exact" title="Stocks you hold directly" sub={`${inr(stocksTotal)} across ${plural(count, "stock")}, from your demat statements`} />
 
       <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-rule bg-rule sm:grid-cols-3">
         {n > 0 && <Fact i={0} label={n === 1 ? "Your biggest stock" : `Top ${n} stocks`} value={<CountShare value={Math.min(1, topShare)} />} note="of your direct stocks" />}

@@ -21,7 +21,7 @@ export default function OpenGraphImage() {
           <span style={{ fontSize: 72, fontWeight: 700, lineHeight: 1.05, color: "#0b6b4f", letterSpacing: -1 }}>One honest view.</span>
         </div>
         <div style={{ display: "flex", gap: 16, fontSize: 28, color: "#3b403d", fontFamily: "Helvetica, Arial, sans-serif" }}>
-          {["Free", "Reads your CAS", "Real XIRR", "Regular vs Direct cost"].map((t) => (
+          {["Free", "Every demat", "US stocks too", "Regular vs Direct cost"].map((t) => (
             <span key={t} style={{ display: "flex", background: "#fff", border: "2px solid #e6e2d8", borderRadius: 999, padding: "10px 22px" }}>
               {t}
             </span>

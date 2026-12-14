@@ -8,6 +8,7 @@ export type Full = Extract<Portfolio, { empty: false }>;
 const ASSET_VAR: Record<string, string> = {
   equity: "var(--color-a-equity)",
   stocks: "var(--color-a-stocks)",
+  us: "var(--color-a-us)",
   international: "var(--color-a-international)",
   gold: "var(--color-a-gold)",
   debt: "var(--color-a-debt)",
@@ -56,13 +57,17 @@ const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpp
 
 /** Account row → [friendly name, depository, masked client id, the name as printed]. */
 export function accountName(a: { label: string; kind: string }): { name: string; where: string; tail: string; printed: string } {
-  if (a.kind === "folios") return { name: "Mutual fund folios", where: "CAMS / KFintech", tail: "", printed: a.label };
+  if (a.kind === "folios") {
+    const app = a.label.replace(/\s*mutual funds$/i, "").trim();
+    return { name: /folio|CAS/i.test(a.label) ? "Mutual fund folios" : app || a.label, where: "Mutual funds", tail: "", printed: a.label };
+  }
   if (a.kind === "nps") return { name: "NPS", where: "Pension account", tail: "", printed: a.label };
   const tail = a.label.match(/••\s?\d+$/)?.[0]?.replace(/\s/g, "") ?? "";
   const broker = a.label.replace(/\s*••\s?\d+$/, "").trim();
   const known = BROKERS.find(([re]) => re.test(broker))?.[1];
-  const name = known ?? titleCase(broker.replace(/\s+(PRIVATE\s+)?LIMITED$|\s+PVT\.?\s+LTD\.?$|\s+LTD\.?$/i, ""));
-  const where = a.kind === "cdsl" ? "CDSL demat" : a.kind === "nsdl" ? "NSDL demat" : "Demat";
+  // labels Kosh writes itself are already readable; the all-caps ones come from older CAS uploads
+  const name = known ?? (broker === broker.toUpperCase() ? titleCase(broker.replace(/\s+(PRIVATE\s+)?LIMITED$|\s+PVT\.?\s+LTD\.?$|\s+LTD\.?$/i, "")) : broker);
+  const where = a.kind === "cdsl" ? "CDSL demat" : a.kind === "nsdl" ? "NSDL demat" : a.kind === "us" ? "US stocks" : a.kind === "mixed" ? "Stocks + US" : "Demat";
   return { name, where, tail, printed: broker };
 }
 

@@ -8,19 +8,19 @@ import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 const faqs = [
   {
     q: "What is Kosh?",
-    a: "Kosh (कोश, “treasury”) is a free portfolio tracker for Indian investors. Upload the CAS statement from CAMS, KFintech, NSDL or CDSL and Kosh shows all your mutual funds and stocks in one place, valued at today's prices.",
+    a: "Kosh (कोश, “treasury”) is a free portfolio tracker for Indian investors. Upload the holdings statement from each app you invest with (Zerodha, Groww, Dhan, Upstox, INDmoney and others) and Kosh shows all your mutual funds, Indian stocks and US stocks in one place, valued at today's prices.",
   },
   {
     q: "Is it really free?",
-    a: "Yes. Kosh uses free public data (AMFI and NSE) and the free statement you already get, so there's nothing to pay for.",
+    a: "Yes. Kosh uses free public data (AMFI, NSE and daily US closing prices) and the statements your apps already give you, so there's nothing to pay for.",
   },
   {
     q: "Do you need my broker or bank login?",
     a: "No. Kosh never connects to your broker, bank or mutual fund accounts. It only reads the statement you upload, so it can't buy, sell or move anything.",
   },
   {
-    q: "What's a CAS?",
-    a: "A Consolidated Account Statement. It lists all your mutual funds across every fund house, and (from NSDL/CDSL) your demat shares too. SEBI requires it to be available free to every investor.",
+    q: "Which statements does it read?",
+    a: "The holdings statement your broker or fund app lets you download, as Excel, CSV or PDF: one per demat account, one from your mutual fund app, and one from your US stocks account. Upload them all and Kosh counts each holding once.",
   },
   {
     q: "Will Kosh tell me what to buy?",
@@ -65,7 +65,7 @@ function Intro() {
         <span className="underline decoration-haldi decoration-[5px] underline-offset-[0.18em] [text-decoration-skip-ink:none]">one ledger</span>.
       </h1>
       <p className="mx-auto mt-4 max-w-xl text-[0.95rem] text-ink-2 sm:text-lg">
-        Kosh reads the free CAS statement from CAMS, KFintech, NSDL or CDSL and lists every mutual fund, ETF and stock you own at today&apos;s prices. Nothing to link, no broker login.
+        Upload the holdings statement from each app you use, whether that&apos;s a demat, a mutual fund app or a US stocks account. Kosh lists every fund, ETF and stock you own at today&apos;s prices. Nothing to link, no broker login.
       </p>
       <div className="mt-5 flex justify-center gap-3 sm:mt-7">
         <Link href="/signup" className="btn-primary min-h-11 px-5 text-[0.95rem]">
@@ -95,7 +95,7 @@ const shows: { key: string; title: string; text: string; specimen: ReactNode }[]
   {
     key: "Overview",
     title: "What it's all worth, and how it moved",
-    text: "Your net worth across every account, today's change, and twelve months of history. With a detailed CAS, Kosh also works out your real yearly return (XIRR) from each SIP and redemption. Fund NAVs from AMFI and share prices from NSE, every day.",
+    text: "Your net worth across every account, today's change, and your gain on what you paid. Fund NAVs from AMFI, share prices from NSE and US stock prices in rupees, every day.",
     specimen: (
       <Specimen label="Sample: net worth ₹10,06,793, up ₹3,214 today, rising over 12 months">
         <p className="eyebrow">Net worth</p>
@@ -118,11 +118,11 @@ const shows: { key: string; title: string; text: string; specimen: ReactNode }[]
   {
     key: "Holdings",
     title: "Every holding, counted once",
-    text: "Funds from CAMS and KFintech, shares and ETFs from your NSDL and CDSL demat accounts, merged across folios and accounts into one list. Sort it, search it, see each fund's plan, units and cost.",
+    text: "Funds from your mutual fund app, shares and ETFs from every demat, and your US stocks, merged across accounts into one list. Sort it, search it, see each holding's plan, units and cost.",
     specimen: (
       <Specimen label="Sample: three accounts merged into one holdings list">
         <div className="flex flex-wrap gap-1.5">
-          {["CDSL demat", "NSDL demat", "CAMS folios"].map((a) => (
+          {["Zerodha demat", "Groww funds", "US stocks"].map((a) => (
             <span key={a} className="badge">
               {a}
             </span>
@@ -242,13 +242,13 @@ const shows: { key: string; title: string; text: string; specimen: ReactNode }[]
 ];
 
 const steps = [
-  { title: "Download your free CAS", text: "NSDL or CDSL emails demat holders one every month. For mutual funds with full SIP history, request one from CAMS in a minute. Both are free." },
-  { title: "Upload it with its password", text: "Usually your PAN in capitals for NSDL and CDSL, or the password you set at CAMS. Kosh reads it in memory; the PDF is never stored." },
-  { title: "See everything", text: "Every fund, ETF and stock at today's prices, with returns, costs and what you really own. Upload a fresh statement whenever you like." },
+  { title: "Download your holdings", text: "Every broker and fund app has a holdings report under Reports. Download it as Excel, CSV or PDF: one for each demat, your fund app and your US stocks account." },
+  { title: "Upload them together", text: "Drop all the files at once. Kosh reads them in memory and never stores the files. Upload a newer one later and it replaces the old copy." },
+  { title: "See everything", text: "Every fund, ETF and stock, Indian and US, at today's prices, with gains, costs and what you really own, counted once." },
 ];
 
 const privacy = [
-  ["Your PDF and its password", "never stored"],
+  ["Your files and any password", "never stored"],
   ["PAN, phone number, address", "not kept"],
   ["Bank or broker login", "never asked for"],
   ["Buying, selling, moving money", "impossible"],
@@ -267,7 +267,7 @@ export default function Landing() {
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-5 text-center sm:flex-row sm:justify-center sm:gap-5 sm:px-6">
           <p className="eyebrow">Reads statements from</p>
           <ul className="flex flex-wrap justify-center gap-2">
-            {["CAMS", "KFintech", "NSDL", "CDSL"].map((x) => (
+            {["Zerodha", "Groww", "Dhan", "Upstox", "INDmoney", "Excel · CSV · PDF"].map((x) => (
               <li key={x} className="stamp border-ink-3 px-2 py-0.5 text-xs text-ink-2">
                 {x}
               </li>
@@ -342,7 +342,7 @@ export default function Landing() {
               Your statement is read, not kept
             </h2>
             <p className="mt-4 max-w-lg text-ink-2">
-              Kosh opens your PDF in memory, writes down the list of holdings and throws the file away. It can&apos;t trade, can&apos;t withdraw and never sees your bank. Passwords are stored only as a one-way hash.
+              Kosh opens each statement in memory, writes down the list of holdings and throws the file away. It can&apos;t trade, can&apos;t withdraw and never sees your bank. Passwords are stored only as a one-way hash.
             </p>
             <Gullak className="mt-8 hidden w-24 md:block" />
           </div>

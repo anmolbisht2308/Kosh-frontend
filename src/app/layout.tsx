@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: "%s · Kosh" },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ["Kosh", "Kosh portfolio", "Kosh money", "CAS statement", "mutual fund tracker", "portfolio tracker India", "XIRR calculator", "CAMS KFintech CAS", "NSDL CDSL eCAS", "Regular vs Direct plan"],
+  keywords: ["Kosh", "Kosh portfolio", "Kosh money", "mutual fund tracker", "portfolio tracker India", "multiple demat accounts", "US stocks tracker India", "Zerodha Groww holdings", "Regular vs Direct plan"],
   alternates: { canonical: "/" },
   openGraph: { type: "website", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/", locale: "en_IN" },
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },

@@ -169,7 +169,7 @@ export function LedgerStory({ intro }: { intro: ReactNode }) {
 
         <div ref={cap} className="absolute inset-x-0 bottom-3 z-10 px-4 opacity-0">
           <p className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-ink-2">
-            <span>A sample ledger. Yours writes itself from your own CAS in about two minutes.</span>
+            <span>A sample ledger. Yours writes itself from your own holdings statements in about two minutes.</span>
             <Link href="/signup" className="btn-primary min-h-10">
               Start free
             </Link>

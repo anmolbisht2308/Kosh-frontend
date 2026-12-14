@@ -90,17 +90,17 @@ export function EmptyLedger() {
         Let&apos;s see everything you own
       </h1>
       <p className="mt-3 max-w-md text-ink-2">
-        Add your CAS: a free statement every investor in India can get. It lists all your mutual funds, and your stocks too if you have a demat account.
+        Add the holdings statement from each app you invest with: your demat accounts, your mutual fund app and your US stocks account. Kosh puts them all in one place.
       </p>
       <div className="mt-7 flex flex-col gap-3 sm:flex-row">
         <Link href="/app/upload" className="btn-primary">
-          Add your statement
+          Add your statements
         </Link>
         <button disabled={busy} onClick={tryDemo} className="btn-ghost">
           {busy ? "Loading sample…" : "Try a sample portfolio"}
         </button>
       </div>
-      <p className="mt-6 max-w-md text-xs text-ink-3">Your PDF is read in memory and thrown away. Only the holdings are kept, and you can delete them any time.</p>
+      <p className="mt-6 max-w-md text-xs text-ink-3">Your files are read in memory and thrown away. Only the holdings are kept, and you can delete them any time.</p>
     </section>
   );
 }
@@ -111,7 +111,7 @@ export function DemoBanner({ d }: { d: Full }) {
   const remove = async () => {
     setBusy(true);
     try {
-      for (const s of d.statements) await api(`/api/statements/${s.family}`, { method: "DELETE" });
+      for (const s of d.uploads) await api(`/api/statements/${encodeURIComponent(s.id)}`, { method: "DELETE" });
       invalidatePortfolio();
       toast.info("Sample removed");
       await loadPortfolio(true);
@@ -130,7 +130,7 @@ export function DemoBanner({ d }: { d: Full }) {
           {busy ? "Removing…" : "Remove sample"}
         </button>
         <Link href="/app/upload" className="btn-primary">
-          Use my own statement
+          Use my own statements
         </Link>
       </div>
     </div>

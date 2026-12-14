@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, type Costs, type Fund, type Lot, type Stock, type Txn } from "@/lib/api";
+import { api, type Costs, type Fund, type Lot, type Stock, type Txn, type UsStock } from "@/lib/api";
 import { dateIN, inr, pct, signedInr, tidyName, tone, units } from "@/lib/format";
 import { closeMenus } from "./ui/overlay";
 
 /* One holding, opened from the Holdings ledger: a side drawer on larger screens, a bottom sheet on phones.
    Focus moves in and stays in (Tab wraps), Esc or a tap outside closes, and focus goes back to the row. */
 
-export type Holding = Fund | Stock;
+export type Holding = Fund | Stock | UsStock;
 /** The fund's row from the portfolio's fee table (has an expense ratio even when fund facts are missing). */
 export type FeeRow = Costs["rows"][number];
 
@@ -31,7 +31,10 @@ export const lotQty = (l: Lot) => l.units ?? l.qty ?? 0;
 export const dayPct = (value: number, change?: number | null) => (change == null || value - change <= 0 ? null : change / (value - change));
 /** "Equity Scheme - Mid Cap Fund" → "Mid Cap Fund" */
 export const fundCategory = (f: Fund) => (f.meta?.fund_category ?? f.category?.split(" - ").pop() ?? "").replace(/\s+/g, " ").trim() || null;
-export const priceSource = (h: Holding) => (h.kind === "stock" || (h.kind === "mf" && (h.price_source === "nse" || h.plan === "etf")) ? "NSE close" : "AMFI NAV");
+export const priceSource = (h: Holding) =>
+  h.kind === "us" ? "US close" : h.kind === "stock" || (h.kind === "mf" && (h.price_source === "nse" || h.plan === "etf")) ? "NSE close" : "AMFI NAV";
+/** "$1,234.56" */
+export const usd = (n?: number | null) => (n == null ? "—" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 /** Statement names carry control characters and registrar codes; show them as printed, but readable. */
 const cleanStatementName = (s?: string) => s?.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -180,9 +183,9 @@ function Transactions({ h }: { h: Holding }) {
   if (!t.has)
     return (
       <p className="mt-2 text-sm text-ink-2">
-        {h.kind === "stock"
-          ? "Your demat statement lists what you hold, not when you bought it, so there are no trades to show here."
-          : "This statement only has a summary. Upload a detailed CAS from CAMS to see every SIP and redemption, and your true yearly return."}
+        {h.kind !== "mf"
+          ? "Your holdings statement lists what you hold and what you paid, not each trade, so there are no trades to show here."
+          : "Your holdings statement lists what you hold and what you paid, not each SIP or redemption, so there's no history to show here."}
       </p>
     );
   if (t.error)
@@ -394,7 +397,10 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
   const qty = qtyOf(h);
   const dp = dayPct(h.value, h.day_change);
   const stmt = cleanStatementName(h.statement_name);
-  const kindLabel = h.kind === "stock" ? "Stock" : isEtf(h) ? "ETF" : "Mutual fund";
+  const kindLabel = h.kind === "stock" ? "Stock" : h.kind === "us" ? "US stock" : isEtf(h) ? "ETF" : "Mutual fund";
+  const cost = h.cost ?? null;
+  const gain = h.gain ?? null;
+  const gainPct = h.gain_pct ?? (cost && gain != null ? gain / cost : null);
   const cat = fund ? fundCategory(fund) : h.kind === "stock" ? h.sector : null;
   const twin = fund?.plan === "regular" ? fund.direct_twin : undefined;
   const er = fund?.meta?.expense_ratio ?? fee?.expense_ratio;
@@ -410,6 +416,7 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
             <span className="eyebrow">{kindLabel}</span>
             {fund && fund.plan !== "etf" && <PlanStamp plan={fund.plan} />}
             {h.kind === "stock" && h.symbol && <span className="stamp border-ink-3 text-ink-2">NSE · {h.symbol}</span>}
+            {h.kind === "us" && <span className="stamp border-ink-3 text-ink-2">US · {h.symbol}</span>}
             {isEtf(h) && <PlanStamp plan="etf" />}
           </p>
           <h2 className="mt-1.5 font-display text-xl font-bold leading-snug text-ink sm:text-2xl">{name}</h2>
@@ -439,8 +446,8 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
         </div>
 
         <dl className="mt-4 grid grid-cols-2 gap-x-6">
-          <Figure label={h.kind === "stock" || isEtf(h) ? "Price" : "NAV"} sub={h.price_date ? `${priceSource(h)}, ${dateIN(h.price_date)}` : priceSource(h)}>
-            {h.price ? inr(h.price, { paise: true }) : "—"}
+          <Figure label={h.kind === "mf" && !isEtf(h) ? "NAV" : "Price"} sub={h.price_date ? `${priceSource(h)}, ${dateIN(h.price_date)}` : priceSource(h)}>
+            {h.kind === "us" ? usd(h.price_usd) : h.price ? inr(h.price, { paise: true }) : "—"}
           </Figure>
           <Figure label={h.kind === "mf" ? "Units" : "Shares"} sub={h.lots.length > 1 ? `in ${h.lots.length} accounts` : undefined}>
             {units(qty)}
@@ -454,17 +461,28 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
                 {fund.gain != null ? signedInr(fund.gain) : "—"}
               </Figure>
               <Figure label="XIRR (yearly return)" className={fund.xirr != null ? tone(fund.xirr) : ""}>
-                {fund.xirr != null ? pct(fund.xirr) : <span className="font-normal text-ink-2">Needs a detailed CAS</span>}
+                {fund.xirr != null ? pct(fund.xirr) : <span className="font-normal text-ink-2">Needs SIP history</span>}
               </Figure>
             </>
           ) : (
-            <Figure label="Invested" sub="A summary demat statement doesn't list what you paid.">
-              <span className="font-normal text-ink-2">Cost not on statement</span>
+            <>
+              <Figure label="Invested" sub={h.kind === "us" && cost != null ? "Dollar cost at today's rate" : cost == null ? "Not on this statement" : undefined}>
+                {cost != null ? inr(cost) : <span className="font-normal text-ink-2">Cost not on statement</span>}
+              </Figure>
+              <Figure label="Gain" className={tone(gain)} sub={gainPct != null ? pct(gainPct) : undefined}>
+                {gain != null ? signedInr(gain) : "—"}
+              </Figure>
+            </>
+          )}
+          {h.kind === "us" ? (
+            <Figure label="Value in dollars" sub={h.fx ? `at ₹${h.fx.toFixed(2)} per $` : undefined}>
+              {usd(h.value_usd)}
+            </Figure>
+          ) : (
+            <Figure label="ISIN">
+              <span className="font-mono text-[13px] font-medium">{h.isin ?? "—"}</span>
             </Figure>
           )}
-          <Figure label="ISIN">
-            <span className="font-mono text-[13px] font-medium">{h.isin ?? "—"}</span>
-          </Figure>
         </dl>
 
         {stmt && stmt.toLowerCase() !== h.name.toLowerCase() && (

@@ -76,7 +76,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 export type User = { id: string; email: string; name?: string | null };
 
 /** One account / folio a position sits in (the same ISIN can be in several). */
-export type Lot = { id: string; account?: string | null; held_in: "folio" | "demat"; folio?: string | null; units?: number; qty?: number; price?: number; value: number; cost?: number | null; has_transactions?: boolean };
+export type Lot = { id: string; account?: string | null; account_id?: string | null; value_usd?: number | null; price_usd?: number | null; held_in: "folio" | "demat"; folio?: string | null; units?: number; qty?: number; price?: number; value: number; cost?: number | null; has_transactions?: boolean };
 
 /** Public fund facts (Kuvera scheme data): expense ratio, risk, category, trailing returns. */
 export type FundMeta = {
@@ -127,13 +127,17 @@ export type Stock = {
   kind: "stock";
   name: string;
   statement_name?: string;
-  isin: string;
+  isin?: string | null;
   symbol?: string | null;
   qty: number;
   price?: number;
   price_date?: string;
   value: number;
   day_change?: number;
+  cost?: number | null;
+  cost_complete?: boolean;
+  gain?: number;
+  gain_pct?: number | null;
   lots: Lot[];
   sector?: string | null;
   cap?: "large" | "mid" | "small" | null;
@@ -150,22 +154,45 @@ export type Insight = {
   rows: { name: string; value?: number; yearly?: number; gap?: number; direct_name?: string; detail?: string }[];
 };
 
-export type Statement = {
-  family: "rta" | "demat";
-  source: string;
-  source_label: string;
-  detailed: boolean;
-  period_from?: string;
-  period_to?: string;
-  filename: string;
-  uploaded_at?: string;
+/** One uploaded holdings statement = one account (a demat, a fund app's folios, or a US stocks account). */
+export type Account = {
+  id: string;
+  label: string;
+  broker?: string | null;
+  kind: "demat" | "mf" | "us" | "mixed";
+  filename?: string | null;
+  as_of?: string | null;
+  uploaded_at?: string | null;
   counts?: Record<string, number>;
-  /** Each account's total as printed on the statement, next to what Kosh itemised (eCAS only). */
-  accounts?: { label: string; kind: "cdsl" | "nsdl" | "folios" | "nps"; statement: number | null; read: number }[];
-  statement_total?: number;
-  /** Month-end portfolio value printed on NSDL/CDSL statements (up to 12 months). */
-  history?: { month: string; value: number }[];
-  mix?: Record<string, number>;
+  /** What the statement itself adds up to, in its own currency. */
+  total?: number | null;
+  currency?: "INR" | "USD";
+  /** Funds listed by name only that Kosh couldn't match to a scheme (valued at the statement's price). */
+  unmatched_funds?: number;
+  /** A CAS uploaded before Kosh switched to holdings statements. */
+  legacy?: boolean;
+};
+
+/** A US-listed stock or ETF, priced in dollars and shown in rupees at today's rate. */
+export type UsStock = {
+  id: string;
+  kind: "us";
+  isin?: null;
+  statement_name?: string;
+  name: string;
+  symbol: string;
+  qty: number;
+  price_usd?: number | null;
+  value_usd: number;
+  price?: number | null;
+  price_date?: string;
+  value: number;
+  cost?: number | null;
+  gain?: number;
+  gain_pct?: number | null;
+  day_change?: number;
+  fx?: number;
+  lots: Lot[];
 };
 
 export type Costs = {
@@ -205,8 +232,8 @@ export type Portfolio =
       empty: false;
       is_demo: boolean;
       investor?: string | null;
-      statements: Statement[];
-      prices_updated: { funds?: string; stocks?: string };
+      uploads: Account[];
+      prices_updated: { funds?: string; stocks?: string; fx?: string };
       total: number;
       /** The same holdings at the statement's own prices, and the statement date. */
       statement_value?: number;
@@ -217,13 +244,16 @@ export type Portfolio =
       /** invested = cost of the funds where the statement gives one; invested_value = their value today. */
       mf: { value: number; invested: number; invested_value: number; gain: number; cost_known_for: number; count: number; lots: number };
       stocks: { value: number; count: number; lots: number };
+      us: { value: number; count: number; lots: number; usd_inr: number | null; value_usd: number };
+      /** Stocks (Indian and US) where the statement gives a buy cost. */
+      equity_gain: { invested: number; invested_value: number; gain: number; cost_known_for: number };
       allocation: { key: string; label: string; value: number; share: number }[];
       accounts: { label: string; kind: string; value: number; count: number; statement?: number | null }[];
       history: { month: string; value: number }[];
-      movers: { id: string; name: string; kind: "mf" | "stock"; day_change: number; value: number }[];
+      movers: { id: string; name: string; kind: "mf" | "stock" | "us"; day_change: number; value: number }[];
       costs: Costs;
       exposure?: Exposure;
-      holdings: { mf: Fund[]; stocks: Stock[]; bonds: Bond[]; nps: Nps };
+      holdings: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; bonds: Bond[]; nps: Nps };
       insights: Insight[];
     };
 

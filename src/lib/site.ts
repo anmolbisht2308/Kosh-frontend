@@ -3,4 +3,4 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://kosh.anmol
 export const SITE_NAME = "Kosh";
 export const SITE_TITLE = "Kosh — Free mutual fund & stock portfolio tracker for India";
 export const SITE_DESCRIPTION =
-  "Kosh reads your free CAS statement (CAMS, KFintech, NSDL, CDSL) and shows every mutual fund and stock you own in one place: live value, your real XIRR, and what Regular plans cost you. Free, private, no broker login.";
+  "Upload the holdings statements from your brokers and fund apps and Kosh shows every mutual fund, Indian stock and US stock you own in one place: live value, gains, and what Regular plans cost you. Free, private, no broker login.";

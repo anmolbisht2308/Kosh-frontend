@@ -1,145 +1,143 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
-import { api, ApiError, type Statement } from "@/lib/api";
+import { useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { api, ApiError, type Account } from "@/lib/api";
+import { dateIN } from "@/lib/format";
 import { invalidatePortfolio } from "@/lib/usePortfolio";
 import { toast } from "./ui/Toast";
 
+
+/* Where each app keeps its holdings statement. Menus move around, so this says where to look, not every click. */
 const SOURCES = [
   {
-    id: "ecas",
-    label: "NSDL / CDSL",
-    title: "Stocks + mutual funds",
-    best: true,
-    password: "Your PAN in capitals, e.g. ABCDE1234F.",
+    id: "stocks",
+    label: "Stocks",
+    title: "Indian stocks and ETFs (one file per demat)",
     steps: [
       <>
-        If you have a demat account, NSDL or CDSL already emails you this every month. Search your inbox for <q>Consolidated Account Statement</q>.
+        <b className="font-semibold text-ink">Zerodha:</b> Console → Portfolio → Holdings → Download (Excel).
       </>,
       <>
-        No email? Request it free at{" "}
-        <a href="https://nsdl.co.in" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-          nsdl.co.in
-        </a>{" "}
-        (NSDL CAS) or{" "}
-        <a href="https://www.cdslindia.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-          cdslindia.com
-        </a>{" "}
-        (CDSL eCAS) with your PAN.
+        <b className="font-semibold text-ink">Groww, Upstox, Angel One, Dhan, INDstocks:</b> Reports (or Statements) → Holdings → download the Excel, CSV or PDF.
       </>,
-      <>Password: your PAN in capitals, e.g. ABCDE1234F.</>,
+      <>Your depository participant&apos;s demat holding statement (PDF) works too. Add one file for each demat account you have.</>,
     ],
   },
   {
-    id: "cams",
-    label: "CAMS + KFintech",
-    title: "Mutual funds with full history",
-    best: false,
-    password: "The password you set when you requested it.",
+    id: "mf",
+    label: "Mutual funds",
+    title: "Mutual funds (from your fund app)",
     steps: [
       <>
-        Go to{" "}
-        <a href="https://www.camsonline.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-          camsonline.com
-        </a>{" "}
-        → Investors → Statements → CAS - CAMS+KFintech.
+        <b className="font-semibold text-ink">Groww, Kuvera, Coin, INDmoney, Paytm Money:</b> Reports → Mutual fund holdings → download Excel or CSV.
       </>,
-      <>Choose “Detailed”, period “Since inception”, and set a password you&apos;ll remember.</>,
-      <>It arrives by email in a few minutes. This one shows every SIP, so Kosh can work out your true yearly return (XIRR).</>,
+      <>Apps that also track funds you bought elsewhere (“external” funds) give you everything in one file.</>,
+      <>Funds listed by name are matched to the official AMFI list, so they get live NAVs and Direct vs Regular costs.</>,
+    ],
+  },
+  {
+    id: "us",
+    label: "US stocks",
+    title: "US stocks and ETFs",
+    steps: [
+      <>
+        <b className="font-semibold text-ink">INDmoney, Vested and similar:</b> US stocks → Reports → Holdings → download Excel or CSV.
+      </>,
+      <>Kosh reads the dollar prices, updates them daily and shows the value in rupees at today&apos;s rate.</>,
     ],
   },
 ] as const;
 
-/* What the reader sees while the statement is being read. The API answers in one go, so these are paced
-   to how long each part usually takes rather than measured. */
-const STAGES = ["Uploading the PDF", "Opening it with your password", "Reading your holdings", "Valuing them at today's prices"];
+const ACCEPT = ".xlsx,.csv,.pdf,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const MAX = 10 * 1024 * 1024;
 
-type Done = { statement: Statement };
+type Item = { key: string; file: File; password: string; state: "ready" | "reading" | "done" | "error"; error?: string; account?: Account; replaced?: boolean };
+type Result = { account: Account; replaced: boolean };
+
+const isPdf = (f: File) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
 
 export function Upload() {
-  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [source, setSource] = useState<(typeof SOURCES)[number]["id"]>("ecas");
-  const [file, setFile] = useState<File | null>(null);
-  const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
+  const [source, setSource] = useState<(typeof SOURCES)[number]["id"]>("stocks");
+  const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
-  const [stage, setStage] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
-  const [done, setDone] = useState<Done | null>(null);
   const src = SOURCES.find((s) => s.id === source) ?? SOURCES[0];
 
-  useEffect(() => {
-    if (!busy) return;
-    const timers = [900, 2200, 4200].map((ms, i) => setTimeout(() => setStage(i + 1), ms));
-    return () => timers.forEach(clearTimeout);
-  }, [busy]);
-
-  useEffect(() => {
-    if (!done) return;
-    const t = setTimeout(() => router.push("/app"), 2200);
-    return () => clearTimeout(t);
-  }, [done, router]);
-
-  const pick = (f: File | undefined | null) => {
+  const add = (files: FileList | File[] | null | undefined) => {
     setErr(null);
-    if (!f) return;
-    if (f.type && f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) return setErr("Please choose the CAS PDF file");
-    if (f.size > 10 * 1024 * 1024) return setErr("That file is over 10 MB. CAS statements are usually under 2 MB.");
-    setFile(f);
+    if (!files) return;
+    const next: Item[] = [];
+    const problems: string[] = [];
+    for (const f of Array.from(files)) {
+      if (!/\.(xlsx|csv|pdf)$/i.test(f.name)) problems.push(`${f.name}: choose an Excel (.xlsx), CSV or PDF file`);
+      else if (f.size > MAX) problems.push(`${f.name}: over 10 MB`);
+      else next.push({ key: `${f.name}-${f.size}-${f.lastModified}`, file: f, password: "", state: "ready" });
+    }
+    setItems((cur) => [...cur.filter((c) => c.state !== "done"), ...next.filter((n) => !cur.some((c) => c.key === n.key))].slice(0, 12));
+    if (problems.length) setErr(problems.join(". "));
   };
+
+  const update = (key: string, patch: Partial<Item>) => setItems((cur) => cur.map((c) => (c.key === key ? { ...c, ...patch } : c)));
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDrag(false);
-    pick(e.dataTransfer.files?.[0]);
+    add(e.dataTransfer.files);
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!file) return setErr("Choose your CAS PDF first");
+    const todo = items.filter((i) => i.state === "ready");
+    if (!todo.length) return setErr("Choose at least one statement first");
     setBusy(true);
-    setStage(0);
     setErr(null);
-    const form = new FormData();
-    form.append("file", file);
-    form.append("password", password);
-    try {
-      const r = await api<Done>("/api/statements", { form });
+    let ok = 0;
+    for (const it of todo) {
+      update(it.key, { state: "reading", error: undefined });
+      const form = new FormData();
+      form.append("file", it.file);
+      form.append("password", it.password);
+      try {
+        const r = await api<Result>("/api/statements", { form });
+        update(it.key, { state: "done", account: r.account, replaced: r.replaced });
+        ok++;
+      } catch (x) {
+        update(it.key, { state: "error", error: (x as ApiError).message });
+      }
+    }
+    setBusy(false);
+    if (ok) {
       invalidatePortfolio(); // the dashboard reloads fresh numbers
-      const parts = countsText(r.statement);
-      toast.success(`${r.statement.source_label} statement added${parts ? `: ${parts}` : ""}`);
-      setDone(r);
-    } catch (x) {
-      setErr((x as ApiError).message);
-    } finally {
-      setBusy(false);
+      toast.success(`${ok} statement${ok === 1 ? "" : "s"} added`);
     }
   };
 
-  if (done) return <Success statement={done.statement} />;
+  const pending = items.filter((i) => i.state === "ready").length;
+  const done = items.filter((i) => i.state === "done");
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-      <p className="eyebrow">Add a statement</p>
-      <h1 className="page-title mt-1.5">Upload your CAS</h1>
-      <p className="mt-2 max-w-2xl text-ink-2">A CAS (Consolidated Account Statement) is free and lists everything you hold. You can add one of each kind; Kosh combines them and never counts a fund twice.</p>
+      <p className="eyebrow">Add statements</p>
+      <h1 className="page-title mt-1.5">Upload your holdings</h1>
+      <p className="mt-2 max-w-2xl text-ink-2">
+        Add the holdings statement from each app you invest with: every demat, your mutual fund app and your US stocks account. Kosh puts them together in one view and never counts a holding twice. Uploading the same account again replaces it.
+      </p>
 
       <form onSubmit={submit} className="mt-8">
         <ol>
           <Step
             n={1}
-            title="Get your CAS"
+            title="Download your statements"
             aside={
-              <a href="#cas-pick" className="inline-flex min-h-10 items-center text-sm font-semibold text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
-                I have it
+              <a href="#statement-pick" className="inline-flex min-h-10 items-center text-sm font-semibold text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
+                I have them
               </a>
             }
           >
-            <div className="segmented grid w-full grid-cols-2 sm:inline-flex sm:w-auto" role="group" aria-label="Which statement">
+            <div className="segmented grid w-full grid-cols-3 sm:inline-flex sm:w-auto" role="group" aria-label="What you hold">
               {SOURCES.map((s) => (
                 <button key={s.id} type="button" aria-pressed={source === s.id} onClick={() => setSource(s.id)} className="seg min-h-10">
                   {s.label}
@@ -147,10 +145,7 @@ export function Upload() {
               ))}
             </div>
             <div className="panel mt-3 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">{src.title}</h3>
-                {src.best && <span className="stamp border-gain text-gain">Most complete</span>}
-              </div>
+              <h3 className="font-semibold">{src.title}</h3>
               <ol className="mt-3 space-y-2.5 text-sm text-ink-2">
                 {src.steps.map((t, i) => (
                   <li key={i} className="flex gap-3">
@@ -162,7 +157,7 @@ export function Upload() {
             </div>
           </Step>
 
-          <Step n={2} title="Choose the PDF" id="cas-pick">
+          <Step n={2} title="Add the files" id="statement-pick" last>
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -170,84 +165,71 @@ export function Upload() {
               }}
               onDragLeave={() => setDrag(false)}
               onDrop={onDrop}
-              className={`relative rounded-lg border-2 border-dashed transition-colors ${drag ? "border-ink bg-haldi-soft" : file ? "border-rule-strong bg-card" : "border-rule-strong bg-card hover:border-ink-3"}`}
+              className={`relative rounded-lg border-2 border-dashed transition-colors ${drag ? "border-ink bg-haldi-soft" : "border-rule-strong bg-card hover:border-ink-3"}`}
             >
-              <input ref={input} id="cas-file" type="file" accept="application/pdf,.pdf" className="peer sr-only" onChange={(e) => pick(e.target.files?.[0])} />
-              {file ? (
-                <div className="flex items-center gap-3 p-4">
-                  <PdfIcon done />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{file.name}</p>
-                    <p className="num text-sm text-ink-3">{Math.max(1, Math.round(file.size / 1024))} KB · ready</p>
-                  </div>
-                  <button type="button" onClick={() => input.current?.click()} className="btn-quiet shrink-0">
-                    Change
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center px-4 py-8 text-center">
-                  <PdfIcon />
-                  <p className="mt-3 font-semibold">Drop your CAS PDF here</p>
-                  <p className="text-sm text-ink-3">or</p>
-                  <label htmlFor="cas-file" className="btn-ghost mt-2 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
-                    Choose file
-                  </label>
-                  <p className="hint mt-3">PDF, up to 10 MB</p>
-                </div>
-              )}
-            </div>
-          </Step>
-
-          <Step n={3} title="Enter its password" last>
-            <label htmlFor="pdf-password" className="label">
-              PDF password
-            </label>
-            <div className="relative">
               <input
-                id="pdf-password"
-                type={show ? "text" : "password"}
-                autoComplete="off"
-                spellCheck={false}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="field pr-20"
-                aria-describedby="pdf-password-hint"
+                ref={input}
+                id="statement-files"
+                type="file"
+                multiple
+                accept={ACCEPT}
+                className="peer sr-only"
+                onChange={(e) => {
+                  add(e.target.files);
+                  e.target.value = "";
+                }}
               />
-              <button
-                type="button"
-                onClick={() => setShow(!show)}
-                className="absolute right-1.5 top-1/2 inline-flex min-h-8 -translate-y-1/2 items-center rounded-md px-2.5 text-sm font-semibold text-ink-2 hover:bg-sunk hover:text-ink"
-                aria-label={show ? "Hide password" : "Show password"}
-              >
-                {show ? "Hide" : "Show"}
-              </button>
+              <div className="flex flex-col items-center px-4 py-7 text-center">
+                <PdfIcon />
+                <p className="mt-3 font-semibold">Drop your statements here</p>
+                <p className="text-sm text-ink-3">or</p>
+                <label htmlFor="statement-files" className="btn-ghost mt-2 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
+                  Choose files
+                </label>
+                <p className="hint mt-3">Excel (.xlsx), CSV or PDF · several at once · up to 10 MB each</p>
+              </div>
             </div>
-            <p id="pdf-password-hint" className="hint">
-              <b className="font-semibold text-ink-2">NSDL/CDSL:</b> your PAN in capitals. <b className="font-semibold text-ink-2">CAMS/KFintech:</b> the password you set when requesting it. Used once to open the file,
-              never saved.
-            </p>
+
+            {items.length > 0 && (
+              <ul className="mt-4 divide-y divide-rule rounded-lg border border-rule bg-card" aria-label="Files to add">
+                {items.map((it) => (
+                  <FileRow key={it.key} it={it} busy={busy} onPassword={(v) => update(it.key, { password: v })} onRemove={() => setItems((cur) => cur.filter((c) => c.key !== it.key))} />
+                ))}
+              </ul>
+            )}
 
             {err && (
               <p role="alert" className="mt-4 flex items-start gap-2 rounded-md border border-loss/25 bg-loss-soft px-3 py-2.5 text-sm font-medium text-loss">
-                <svg viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-                  <circle cx="8" cy="8" r="6.25" />
-                  <path d="M8 4.75v3.75M8 11.1v.15" />
-                </svg>
+                <AlertIcon />
                 <span>{err}</span>
               </p>
             )}
 
-            <button disabled={busy} className="btn-primary mt-5 min-h-12 w-full text-[0.95rem]">
-              {busy ? (
-                <>
-                  <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" aria-hidden />
-                  Reading your statement…
-                </>
-              ) : (
-                "Add to my portfolio"
-              )}
-            </button>
-            {busy && <Progress stage={stage} />}
+            {pending > 0 || busy ? (
+              <button disabled={busy} className="btn-primary mt-5 min-h-12 w-full text-[0.95rem]">
+                {busy ? (
+                  <>
+                    <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" aria-hidden />
+                    Reading your statements…
+                  </>
+                ) : (
+                  `Add ${pending} statement${pending === 1 ? "" : "s"} to my portfolio`
+                )}
+              </button>
+            ) : null}
+            {done.length > 0 && !busy && (
+              <div className="mt-5 flex flex-wrap gap-3" role="status">
+                <Link href="/app" className="btn-primary min-h-11">
+                  See my portfolio
+                </Link>
+                <button type="button" onClick={() => input.current?.click()} className="btn-quiet min-h-11">
+                  Add another
+                </button>
+                <Link href="/app/settings#st-statements" className="btn-quiet min-h-11">
+                  Manage accounts
+                </Link>
+              </div>
+            )}
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-ink-3">
               <svg viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect x="3" y="7" width="10" height="7" rx="1.5" />
@@ -262,10 +244,90 @@ export function Upload() {
   );
 }
 
-const countsText = (s: Statement) => {
-  const c = s.counts ?? {};
-  return [c.mf ? `${c.mf} fund${c.mf === 1 ? "" : "s"}` : "", c.stocks ? `${c.stocks} stock${c.stocks === 1 ? "" : "s"}` : "", c.bonds ? `${c.bonds} bond${c.bonds === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+export const countsText = (a: Pick<Account, "counts">) => {
+  const c = a.counts ?? {};
+  const n = (k: string, one: string, many = `${one}s`) => (c[k] ? `${c[k]} ${c[k] === 1 ? one : many}` : "");
+  return [n("stocks", "stock"), n("mf", "fund"), n("us", "US stock"), n("bonds", "bond")].filter(Boolean).join(", ");
 };
+
+function FileRow({ it, busy, onPassword, onRemove }: { it: Item; busy: boolean; onPassword: (v: string) => void; onRemove: () => void }) {
+  const pdf = isPdf(it.file);
+  const id = `pw-${it.key.replace(/[^a-z0-9]/gi, "")}`;
+  return (
+    <li className="p-3 sm:p-4">
+      <div className="flex items-start gap-3">
+        <StateDot state={it.state} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{it.state === "done" && it.account ? it.account.label : it.file.name}</p>
+          <p className="text-sm text-ink-3">
+            {it.state === "ready" && <span className="num">{Math.max(1, Math.round(it.file.size / 1024))} KB · ready</span>}
+            {it.state === "reading" && "Reading…"}
+            {it.state === "done" && it.account && (
+              <>
+                {it.replaced ? "Replaced the earlier copy" : "Added"}
+                {countsText(it.account) ? `: ${countsText(it.account)}` : ""}
+                {it.account.as_of ? ` · as of ${dateIN(it.account.as_of)}` : ""}
+                {it.account.unmatched_funds ? ` · ${it.account.unmatched_funds} fund${it.account.unmatched_funds === 1 ? "" : "s"} not matched, valued at the statement's price` : ""}
+              </>
+            )}
+            {it.state === "error" && <span className="font-medium text-loss">{it.error}</span>}
+          </p>
+          {pdf && it.state !== "done" && (
+            <div className="mt-2 max-w-xs">
+              <label htmlFor={id} className="sr-only">
+                Password for {it.file.name}
+              </label>
+              <input
+                id={id}
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={busy}
+                value={it.password}
+                onChange={(e) => onPassword(e.target.value)}
+                placeholder="PDF password, if it has one"
+                className="field min-h-10 text-sm"
+              />
+            </div>
+          )}
+        </div>
+        {it.state !== "reading" && it.state !== "done" && !busy && (
+          <button type="button" onClick={onRemove} className="btn-quiet shrink-0 min-h-10" aria-label={`Remove ${it.file.name}`}>
+            Remove
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function StateDot({ state }: { state: Item["state"] }) {
+  if (state === "reading") return <span className="mt-1 size-4 shrink-0 animate-spin rounded-full border-2 border-rule-strong border-t-ink motion-reduce:animate-none" aria-hidden />;
+  const cls = state === "done" ? "border-gain bg-gain text-white" : state === "error" ? "border-loss bg-loss text-white" : "border-rule-strong";
+  return (
+    <span className={`mt-1 grid size-4 shrink-0 place-items-center rounded-full border ${cls}`} aria-hidden>
+      {state === "done" && (
+        <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3.5 8.5l3 3L12.5 5" />
+        </svg>
+      )}
+      {state === "error" && (
+        <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <path d="M5 5l6 6M11 5l-6 6" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function AlertIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 4.75v3.75M8 11.1v.15" />
+    </svg>
+  );
+}
 
 /** A numbered step on a haldi thread that runs down the left. */
 function Step({ n, title, children, aside, last, id }: { n: number; title: string; children: ReactNode; aside?: ReactNode; last?: boolean; id?: string }) {
@@ -281,66 +343,6 @@ function Step({ n, title, children, aside, last, id }: { n: number; title: strin
         <div className="mt-3">{children}</div>
       </div>
     </li>
-  );
-}
-
-function Progress({ stage }: { stage: number }) {
-  return (
-    <div className="mt-4" role="status" aria-live="polite">
-      <div className="h-1.5 overflow-hidden rounded-full bg-sunk">
-        <div className="h-full rounded-full bg-ink transition-[width] duration-700 ease-out" style={{ width: `${18 + stage * 24}%` }} />
-      </div>
-      <ul className="mt-3 space-y-1.5 text-sm">
-        {STAGES.map((s, i) => (
-          <li key={s} className={`flex items-center gap-2 ${i < stage ? "text-ink-2" : i === stage ? "font-medium text-ink" : "text-ink-3"}`}>
-            <span className={`grid size-4 shrink-0 place-items-center rounded-full border ${i < stage ? "border-gain bg-gain text-white" : i === stage ? "border-ink" : "border-rule-strong"}`} aria-hidden>
-              {i < stage && (
-                <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3.5 8.5l3 3L12.5 5" />
-                </svg>
-              )}
-            </span>
-            {s}
-            {i < stage && <span className="sr-only">, done</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Success({ statement }: { statement: Statement }) {
-  const parts = countsText(statement);
-  return (
-    <main className="mx-auto flex min-h-[calc(100svh-8rem)] max-w-lg flex-col justify-center px-4 py-10 sm:px-6">
-      <div className="ledger rise rounded-lg border border-rule-strong py-8 pl-11 pr-5 sm:pl-14 sm:pr-8" role="status">
-        <span className="stamp -rotate-2 border-gain px-2 py-0.5 text-xs text-gain">Done</span>
-        <h1 className="page-title mt-3">Statement added</h1>
-        <p className="mt-2 text-ink-2">
-          {statement.source_label} statement read
-          {parts ? (
-            <>
-              : <b className="font-semibold text-ink">{parts}</b>
-            </>
-          ) : (
-            ""
-          )}
-          . The PDF has been discarded.
-        </p>
-        <p className="mt-4 flex items-center gap-2 text-sm text-ink-3">
-          <span className="size-3.5 animate-spin rounded-full border-2 border-rule-strong border-t-ink motion-reduce:animate-none" aria-hidden />
-          Opening your portfolio…
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/app" className="btn-primary min-h-11">
-            See my portfolio
-          </Link>
-          <Link href="/app/settings" className="btn-quiet min-h-11">
-            Manage statements
-          </Link>
-        </div>
-      </div>
-    </main>
   );
 }
 

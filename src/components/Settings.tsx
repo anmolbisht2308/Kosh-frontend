@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { api, API_URL, ApiError, getToken, setToken, type Statement } from "@/lib/api";
+import { api, API_URL, ApiError, getToken, setToken, type Account } from "@/lib/api";
 import { dateIN, inr, tidyName } from "@/lib/format";
 import { invalidatePortfolio, loadPortfolio, usePortfolio } from "@/lib/usePortfolio";
 import { useAuth } from "./Auth";
 import { RecoveryCode } from "./RecoveryCode";
+import { countsText } from "./Upload";
 import { Kalam } from "./ui/Illustrations";
 import { Modal } from "./ui/overlay";
 import { toast } from "./ui/Toast";
 
-/* Settings: the statements Kosh has read (a ledger page per statement, each account's total as printed
-   next to what Kosh itemised), what Kosh keeps, and the account itself. */
+/* Settings: the accounts Kosh has read (one ledger entry per uploaded statement), what Kosh keeps, and the account itself. */
 
 function Section({ id, title, lead, children, danger }: { id: string; title: string; lead?: ReactNode; children: ReactNode; danger?: boolean }) {
   return (
@@ -56,104 +56,37 @@ function AccountName({ label }: { label: string }) {
   );
 }
 
-/** One statement written up as a ledger page: accounts down the left, statement ₹ and read ₹ in columns. */
-function StatementEntry({ s, onRemove, busy }: { s: Statement; onRemove: () => void; busy: boolean }) {
-  const title = `${s.source_label} ${s.family === "rta" ? "CAS" : "eCAS"}`;
-  const sameYear = s.period_from?.slice(0, 4) === s.period_to?.slice(0, 4);
-  const period = s.period_from && s.period_to ? `${sameYear ? dateIN(s.period_from).replace(/ \d{4}$/, "") : dateIN(s.period_from)} – ${dateIN(s.period_to)}` : s.period_to ? `As of ${dateIN(s.period_to)}` : null;
-  const up = uploadedAt(s.uploaded_at);
-  const accounts = s.accounts ?? [];
-  const matched = accounts.filter((a) => a.statement != null && Math.abs(a.statement - a.read) < 1).length;
-  const checkable = accounts.filter((a) => a.statement != null).length;
+const KIND_LABEL: Record<Account["kind"], string> = { demat: "Demat", mf: "Mutual funds", us: "US stocks", mixed: "Stocks + US" };
+const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+
+/** One uploaded account as a ledger entry: what it is, what it holds, how fresh it is. */
+function AccountEntry({ a, onRemove, busy }: { a: Account; onRemove: () => void; busy: boolean }) {
+  const up = uploadedAt(a.uploaded_at ?? undefined);
+  const parts = countsText(a);
   return (
     <li className="ledger rounded-lg border border-rule pb-2 pl-12 pr-3 sm:pr-5">
       <div className="flex items-start justify-between gap-x-4">
         <div className="min-w-0">
-          <p className="font-display text-lg font-bold leading-8 text-ink">{title}</p>
+          <div className="font-display text-lg font-bold leading-8 text-ink">
+            <AccountName label={a.label} />
+          </div>
           <p className="text-sm leading-8 text-ink-2">
-            <span className={`stamp mr-2 align-[1px] leading-4 ${s.detailed ? "border-gain text-gain" : "border-ink-3 text-ink-2"}`}>{s.detailed ? "Detailed" : "Summary"}</span>
-            <span className="whitespace-nowrap">{period ?? "Period not on statement"}</span>
+            <span className={`stamp mr-2 align-[1px] leading-4 ${a.legacy ? "border-haldi-ink text-haldi-ink" : "border-ink-3 text-ink-2"}`}>{a.legacy ? "Earlier CAS" : KIND_LABEL[a.kind] ?? "Holdings"}</span>
+            <span className="whitespace-nowrap">{a.as_of ? `As of ${dateIN(a.as_of)}` : "Date not on statement"}</span>
           </p>
-          {up && <p className="text-xs leading-8 text-ink-3">Added {up}</p>}
+          <p className="truncate text-sm leading-8 text-ink-3">
+            {[parts, a.total != null && a.total > 0 ? `${a.currency === "USD" ? usd(a.total) : inr(a.total)} on the statement` : "", a.unmatched_funds ? `${a.unmatched_funds} not matched to a scheme` : ""].filter(Boolean).join(" · ")}
+          </p>
+          {up && (
+            <p className="truncate text-xs leading-8 text-ink-3" title={a.filename ?? undefined}>
+              Added {up}
+            </p>
+          )}
         </div>
         <button onClick={onRemove} disabled={busy} className="btn-quiet -my-1 shrink-0 text-loss hover:bg-loss-soft">
           {busy ? "Removing…" : "Remove"}
         </button>
       </div>
-
-      {accounts.length > 0 && (
-        <div>
-          <table className="w-full text-sm">
-            <caption className="sr-only">{title}: each account&apos;s total as printed on the statement, and what Kosh read</caption>
-            <thead className="text-left text-xs text-ink-3">
-              <tr className="h-8">
-                <th scope="col" className="pr-3 font-medium">
-                  Account
-                </th>
-                <th scope="col" className="hidden px-3 text-right font-medium sm:table-cell">
-                  On statement
-                </th>
-                <th scope="col" className="pl-3 text-right font-medium">
-                  Kosh read
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((a) => {
-                const ok = a.statement != null && Math.abs(a.statement - a.read) < 1;
-                return (
-                  <tr key={a.label} className="h-8 align-middle">
-                    <td className="max-w-0 pr-3 text-ink sm:w-1/2">
-                      <AccountName label={a.label} />
-                    </td>
-                    <td className="num hidden whitespace-nowrap px-3 text-right text-ink-2 sm:table-cell">{a.statement != null ? inr(a.statement) : "—"}</td>
-                    <td className="num whitespace-nowrap pl-3 text-right text-ink">
-                      {inr(a.read)}
-                      {a.statement != null &&
-                        (ok ? (
-                          <span className="ml-1.5 inline-block w-4 font-semibold text-gain" title="Matches the statement">
-                            ✓<span className="sr-only"> matches the statement</span>
-                          </span>
-                        ) : (
-                          <span className="ml-1.5 inline-block w-4 font-semibold text-haldi-ink" title={`Statement says ${inr(a.statement)}`}>
-                            ≠<span className="sr-only"> statement says {inr(a.statement)}</span>
-                          </span>
-                        ))}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            {s.statement_total != null && (
-              <tfoot>
-                <tr className="h-8">
-                  <th scope="row" className="pr-3 text-left font-semibold text-ink">
-                    Statement total
-                  </th>
-                  <td className="hidden sm:table-cell" />
-                  <td className="num whitespace-nowrap pl-3 text-right">
-                    <span className="total-rule font-semibold text-ink">{inr(s.statement_total)}</span>
-                    <span className="ml-1.5 inline-block w-4" aria-hidden />
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-          {checkable > 0 && (
-            <p className="text-xs leading-8 text-ink-3">
-              {matched === checkable ? `All ${checkable} account totals match the statement.` : `${matched} of ${checkable} account totals match the statement exactly.`}
-            </p>
-          )}
-        </div>
-      )}
-      {accounts.length === 0 && s.counts && (
-        <p className="text-sm leading-8 text-ink-3">
-          {Object.entries(s.counts)
-            .filter(([, n]) => n > 0)
-            .map(([k, n]) => `${n} ${k === "mf" ? (n === 1 ? "fund" : "funds") : k === "stocks" ? (n === 1 ? "stock" : "stocks") : k}`)
-            .join(" · ")}
-        </p>
-      )}
     </li>
   );
 }
@@ -161,7 +94,7 @@ function StatementEntry({ s, onRemove, busy }: { s: Statement; onRemove: () => v
 export function Settings() {
   const { user, logout } = useAuth();
   const { data, error, loading, reload } = usePortfolio();
-  const statements: Statement[] | null = data ? (data.empty ? [] : data.statements) : null;
+  const statements: Account[] | null = data ? (data.empty ? [] : data.uploads) : null;
   const [dialog, setDialog] = useState<null | "password" | "recovery" | "delete">(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
@@ -179,12 +112,12 @@ export function Settings() {
     }
   };
 
-  const remove = async (s: Statement) => {
-    if (!confirm(`Remove your ${s.source_label} statement and its holdings from Kosh?`)) return;
-    setRemoving(s.family);
+  const remove = async (s: Account) => {
+    if (!confirm(`Remove ${s.label} and its holdings from Kosh?`)) return;
+    setRemoving(s.id);
     try {
-      await api(`/api/statements/${s.family}`, { method: "DELETE" });
-      toast.info("Statement removed");
+      await api(`/api/statements/${encodeURIComponent(s.id)}`, { method: "DELETE" });
+      toast.info("Account removed");
       invalidatePortfolio();
       await loadPortfolio(true);
     } catch (e) {
@@ -207,8 +140,8 @@ export function Settings() {
       <div className="mt-8">
         <Section
           id="st-statements"
-          title="Your statements"
-          lead="Each account's total as printed on your statement, next to what Kosh read from it."
+          title="Your accounts"
+          lead="One entry per statement you've added. Upload a newer statement from the same account and it replaces the old one."
         >
           {error && !data ? (
             <p role="alert" className="text-sm text-loss">
@@ -218,29 +151,29 @@ export function Settings() {
               </button>
             </p>
           ) : statements === null ? (
-            <div className="space-y-3" aria-busy="true" aria-label="Loading your statements">
+            <div className="space-y-3" aria-busy="true" aria-label="Loading your accounts">
               <div className="skeleton h-40" />
             </div>
           ) : statements.length === 0 ? (
             <div className="ledger flex flex-col items-start rounded-lg border border-rule pb-6 pl-12 pr-5">
               <Kalam className="mt-2 h-12 w-28" />
-              <p className="font-semibold leading-8 text-ink">No statements yet.</p>
-              <p className="text-sm leading-8 text-ink-2">Add your free CAS and Kosh writes up everything you own.</p>
+              <p className="font-semibold leading-8 text-ink">No accounts yet.</p>
+              <p className="text-sm leading-8 text-ink-2">Add the holdings statement from each app you invest with and Kosh writes up everything you own.</p>
               <Link href="/app/upload" className="btn-primary mt-3">
-                Add a statement
+                Add statements
               </Link>
             </div>
           ) : (
             <ul className="space-y-4">
               {statements.map((s) => (
-                <StatementEntry key={s.family} s={s} busy={removing === s.family} onRemove={() => remove(s)} />
+                <AccountEntry key={s.id} a={s} busy={removing === s.id} onRemove={() => remove(s)} />
               ))}
             </ul>
           )}
           <div className="mt-5 flex flex-wrap gap-2">
             {statements && statements.length > 0 && (
               <Link href="/app/upload" className="btn-primary">
-                Add a newer statement
+                Add or update a statement
               </Link>
             )}
             <button onClick={exportCsv} className="btn-ghost">
@@ -249,13 +182,13 @@ export function Settings() {
           </div>
         </Section>
 
-        <Section id="st-privacy" title="What Kosh keeps" lead="Your statement is read, then the PDF is thrown away.">
+        <Section id="st-privacy" title="What Kosh keeps" lead="Your statement is read, then the file is thrown away.">
           <ul className="divide-y divide-rule text-sm">
             {[
               ["Kept", "Your email, your name if you gave one, and a one-way hash of your password and recovery code."],
-              ["Kept", "The holdings read from your statements: fund and stock names, units, folio numbers and transactions."],
-              ["Shortened", "Demat account numbers are shortened to their last 4 digits."],
-              ["Never kept", "The PDF itself, its password, your PAN, phone number or address."],
+              ["Kept", "The holdings read from your statements: fund and stock names, ISINs and tickers, units, folio numbers and buy cost."],
+              ["Shortened", "Demat, client and account numbers are shortened to their last 4 digits."],
+              ["Never kept", "The file itself, its password, your PAN, phone number or address."],
             ].map(([k, v]) => (
               <li key={v} className="grid gap-x-3 gap-y-0.5 py-2.5 first:pt-0 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
                 <span className={`text-xs font-semibold uppercase tracking-wider ${k === "Never kept" ? "text-gain" : "text-ink-3"}`}>{k}</span>

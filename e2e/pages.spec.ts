@@ -66,7 +66,7 @@ test.describe("public", () => {
 test.describe("signed in with the sample portfolio", () => {
   test.use({ storageState: statePath("demo") });
   test("portfolio", ({ page }) => check(page, "/app", /Where your money is/));
-  test("upload", ({ page }) => check(page, "/app/upload", /Upload your CAS/));
+  test("upload", ({ page }) => check(page, "/app/upload", /Upload your holdings/));
   test("settings", ({ page }) => check(page, "/app/settings", /Account & privacy/));
 });
 

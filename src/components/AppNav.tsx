@@ -33,7 +33,7 @@ export function AppNav() {
           );
         })}
         <Link href="/app/upload" className="ml-auto flex h-11 shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-ink-3 hover:text-ink sm:hidden">
-          + Statement
+          + Statements
         </Link>
       </div>
     </nav>

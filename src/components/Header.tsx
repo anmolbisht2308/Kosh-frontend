@@ -10,7 +10,7 @@ import { useHydrated } from "@/lib/useHydrated";
 
 const appLinks = [
   { href: "/app", label: "Portfolio" },
-  { href: "/app/upload", label: "Add statement" },
+  { href: "/app/upload", label: "Add statements" },
 ];
 const isOn = (path: string, href: string) => (href === "/app" ? path === "/app" || (path.startsWith("/app/") && !path.startsWith("/app/upload") && !path.startsWith("/app/settings")) : path.startsWith(href));
 
@@ -32,7 +32,7 @@ function AccountMenu() {
             Portfolio
           </Link>
           <Link role="menuitem" href="/app/upload" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
-            Add a statement
+            Add statements
           </Link>
           <Link role="menuitem" href="/app/settings" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
             Settings & privacy

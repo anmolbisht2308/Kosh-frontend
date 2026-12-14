@@ -57,10 +57,10 @@ test("app", async ({ page }, info) => {
   await snap(page, info, "14-stocks-tab");
   await page.goto("/app/upload");
   await snap(page, info, "15-upload", true);
-  await page.locator("#cas-file").setInputFiles(FIX("locked.pdf"));
-  await page.getByLabel("PDF password").fill("WRONG");
-  await page.getByRole("button", { name: "Add to my portfolio" }).click();
-  await expect(page.locator("p[role=alert]")).toBeVisible();
+  await page.locator("#statement-files").setInputFiles(FIX("locked.pdf"));
+  await page.getByLabel("Password for locked.pdf").fill("WRONG");
+  await page.getByRole("button", { name: "Add 1 statement to my portfolio" }).click();
+  await expect(page.getByRole("list", { name: "Files to add" })).toContainText("locked");
   await snap(page, info, "16-upload-error");
   await page.goto("/app/settings");
   await expect(page.getByRole("heading", { name: "Account & privacy" })).toBeVisible();

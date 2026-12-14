@@ -35,7 +35,12 @@ function Cell({ href, label, value, children, i }: { href?: string; label: strin
 
 export function Snapshot({ d }: { d: Full }) {
   const gainPct = d.mf.invested ? d.mf.gain / d.mf.invested : null;
-  const stockDay = d.holdings.stocks.reduce((t, s) => t + (s.day_change ?? 0), 0);
+  const usList = d.holdings.us ?? [];
+  const usCount = usList.length;
+  const stockCount = d.stocks.count + usCount;
+  const stockValue = d.stocks.value + (d.us?.value ?? 0);
+  const stockDay = [...d.holdings.stocks, ...usList].reduce((t, s) => t + (s.day_change ?? 0), 0);
+  const eq = d.equity_gain;
   const er = d.costs?.weighted_expense_ratio;
   const ex = d.exposure?.available ? d.exposure : null;
   const top = ex?.companies[0];
@@ -61,21 +66,27 @@ export function Snapshot({ d }: { d: Full }) {
             <span className="block text-xs text-ink-3">Cost not on statement</span>
           )}
         </Cell>
-        <Cell i={1} href="/app/holdings" label="Stocks" value={d.stocks.count ? inrShort(d.stocks.value) : "—"}>
-          {d.stocks.count ? (
+        <Cell i={1} href="/app/holdings?tab=stocks" label="Stocks" value={stockCount ? inrShort(stockValue) : "—"}>
+          {stockCount ? (
             <>
               <span className="block">
-                {d.stocks.count} stock{d.stocks.count === 1 ? "" : "s"} in demat
+                {[d.stocks.count && `${d.stocks.count} Indian`, usCount && `${usCount} US`].filter(Boolean).join(" · ")} stock{stockCount === 1 ? "" : "s"}
               </span>
-              {stockDay !== 0 && (
-                <span className={`num block font-semibold ${stockDay > 0 ? "text-gain" : "text-loss"}`}>
-                  <span aria-hidden>{stockDay > 0 ? "▲ " : "▼ "}</span>
-                  {signedInr(Math.round(stockDay))} <span className="font-normal text-ink-3">on the day</span>
+              {eq && eq.cost_known_for > 0 ? (
+                <span className={`num block font-semibold ${eq.gain >= 0 ? "text-gain" : "text-loss"}`}>
+                  {signedInr(Math.round(eq.gain))} {eq.invested ? `(${pct(eq.gain / eq.invested)})` : ""} <span className="font-normal text-ink-3">gain</span>
                 </span>
+              ) : (
+                stockDay !== 0 && (
+                  <span className={`num block font-semibold ${stockDay > 0 ? "text-gain" : "text-loss"}`}>
+                    <span aria-hidden>{stockDay > 0 ? "▲ " : "▼ "}</span>
+                    {signedInr(Math.round(stockDay))} <span className="font-normal text-ink-3">on the day</span>
+                  </span>
+                )
               )}
             </>
           ) : (
-            <span className="block text-xs text-ink-3">Add an NSDL or CDSL eCAS to see your shares</span>
+            <span className="block text-xs text-ink-3">Add a holdings statement from your broker to see your shares</span>
           )}
         </Cell>
         <Cell

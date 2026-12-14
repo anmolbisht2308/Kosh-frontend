@@ -15,7 +15,7 @@ export function NetWorth({ d }: { d: Full }) {
   const first = firstName(user?.name, d);
 
   // "today" only when the prices are from today; otherwise say which day the change is for
-  const lastPriceDate = [...d.holdings.stocks, ...d.holdings.mf].map((h) => h.price_date ?? "").sort().at(-1) ?? "";
+  const lastPriceDate = [...d.holdings.stocks, ...d.holdings.mf, ...(d.holdings.us ?? [])].map((h) => h.price_date ?? "").sort().at(-1) ?? "";
   const dayLabel = !lastPriceDate || lastPriceDate >= todayIST ? "today" : `on ${dateIN(lastPriceDate)}`;
   const up = d.day_change > 0;
   const down = d.day_change < 0;
@@ -58,7 +58,7 @@ export function NetWorth({ d }: { d: Full }) {
 
         {since != null && d.statement_date && !d.is_demo && (
           <p className="mt-3 text-sm text-ink-2">
-            On your statement ({dateIN(d.statement_date)}): <span className="num font-semibold text-ink">{inr(d.statement_value)}</span>
+            On your statements (latest {dateIN(d.statement_date)}): <span className="num font-semibold text-ink">{inr(d.statement_value)}</span>
             {Math.abs(since) >= 1 && (
               <>
                 {" "}
@@ -73,7 +73,7 @@ export function NetWorth({ d }: { d: Full }) {
           </p>
         )}
         <p className="mt-2 text-xs text-ink-3">
-          {updated ? `Prices updated ${updated}` : "Prices"} · fund NAVs from AMFI, stock closes from NSE
+          {updated ? `Prices updated ${updated}` : "Prices"} · fund NAVs from AMFI, stock closes from NSE{d.holdings.us?.length ? ", US closes in rupees at today's rate" : ""}
         </p>
       </div>
 

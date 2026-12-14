@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { API_URL, getToken, type Bond, type Fund, type Nps, type Stock } from "@/lib/api";
+import { API_URL, getToken, type Bond, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
 import { dateIN, inr, inrShort, pct, signedInr, tidyName, tone, units } from "@/lib/format";
 import { usePortfolio } from "@/lib/usePortfolio";
-import { HoldingDetail, PlanStamp, dayPct, fundCategory, isEtf, lotQty, qtyOf, shortAccount, type FeeRow, type Holding } from "../HoldingDetail";
+import { HoldingDetail, PlanStamp, dayPct, fundCategory, isEtf, lotQty, qtyOf, shortAccount, usd, type FeeRow, type Holding } from "../HoldingDetail";
 import { useCountUp } from "../ui/Charts";
 import { Gullak, Kalam } from "../ui/Illustrations";
 import { toast } from "../ui/Toast";
@@ -14,13 +14,14 @@ import { toast } from "../ui/Toast";
 /* The Holdings ledger: every fund, ETF and stock on one ruled page. Filters live in the URL
    (?tab=stocks&sort=today&acct=…&plan=regular&q=…) so a view can be bookmarked or shared. */
 
-type Tab = "all" | "funds" | "etfs" | "stocks";
+type Tab = "all" | "funds" | "etfs" | "stocks" | "us";
 type Sort = "value" | "today" | "gain" | "name";
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "All" },
   { id: "funds", label: "Funds" },
   { id: "etfs", label: "ETFs" },
   { id: "stocks", label: "Stocks" },
+  { id: "us", label: "US stocks" },
 ];
 const SORTS: { id: Sort; label: string; short: string }[] = [
   { id: "value", label: "Value", short: "Value ↓" },
@@ -28,7 +29,7 @@ const SORTS: { id: Sort; label: string; short: string }[] = [
   { id: "gain", label: "Gain %", short: "Gain % ↓" },
   { id: "name", label: "Name, A–Z", short: "Name A–Z" },
 ];
-const tabOf = (h: Holding): Exclude<Tab, "all"> => (h.kind === "stock" ? "stocks" : isEtf(h) ? "etfs" : "funds");
+const tabOf = (h: Holding): Exclude<Tab, "all"> => (h.kind === "stock" ? "stocks" : h.kind === "us" ? "us" : isEtf(h) ? "etfs" : "funds");
 
 /** One ledger line: the holding, seen through the current account filter. */
 type Row = {
@@ -52,10 +53,10 @@ function toRow(h: Holding, acct: string | null): Row {
   const value = whole ? h.value : lots.reduce((a, l) => a + l.value, 0);
   const qty = whole ? qtyOf(h) : lots.reduce((a, l) => a + lotQty(l), 0);
   const day = h.day_change == null ? null : whole ? h.day_change : h.value ? (h.day_change * value) / h.value : 0;
-  const costed = h.kind === "mf" ? lots.filter((l) => l.cost != null && l.cost > 0) : [];
+  const costed = lots.filter((l) => l.cost != null && l.cost > 0);
   let cost: number | null = null;
   let gain: number | null = null;
-  if (h.kind === "mf" && whole && h.cost != null) {
+  if (whole && h.cost != null) {
     cost = h.cost;
     gain = h.gain ?? null;
   } else if (costed.length) {
@@ -157,7 +158,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 function NoCost() {
   return (
-    <span title="Cost not on statement: a summary statement doesn't list what you paid" className="text-ink-3">
+    <span title="Cost not on statement: this statement doesn't list what you paid" className="text-ink-3">
       —<span className="sr-only">cost not on statement</span>
     </span>
   );
@@ -179,6 +180,11 @@ function Subline({ r }: { r: Row }) {
     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
       {h.kind === "stock" ? (
         <span className="font-mono text-[12px] font-medium tracking-wide text-ink-2">{h.symbol ?? h.isin}</span>
+      ) : h.kind === "us" ? (
+        <span className="flex items-center gap-1.5">
+          <span className="font-mono text-[12px] font-medium tracking-wide text-ink-2">{h.symbol}</span>
+          <span className="stamp border-ink-3 text-ink-2">US</span>
+        </span>
       ) : (
         <>
           <PlanStamp plan={h.plan} />
@@ -189,6 +195,9 @@ function Subline({ r }: { r: Row }) {
     </span>
   );
 }
+
+/** US stocks show their dollar price; everything else in rupees. */
+const priceText = (h: Holding) => (h.kind === "us" ? usd(h.price_usd) : h.price ? inr(h.price, { paise: true }) : "—");
 
 const unitWord = (h: Holding, n: number) => (h.kind === "mf" ? (n === 1 ? "unit" : "units") : n === 1 ? "share" : "shares");
 
@@ -228,9 +237,9 @@ function EmptyState() {
       <div className="ledger panel rise mt-6 flex flex-col items-center px-6 py-12 pl-12 text-center">
         <Gullak className="size-24" />
         <h2 className="mt-4 font-display text-xl font-bold">Nothing in the ledger yet</h2>
-        <p className="mt-2 max-w-sm text-sm text-ink-2">Add your free CAS statement and every fund, ETF and stock you own shows up here, with today&apos;s prices.</p>
+        <p className="mt-2 max-w-sm text-sm text-ink-2">Add the holdings statements from your apps and every fund, ETF and stock you own shows up here, with today&apos;s prices.</p>
         <Link href="/app/upload" className="btn-primary mt-6">
-          Add a statement
+          Add statements
         </Link>
       </div>
     </main>
@@ -255,20 +264,21 @@ export function Holdings() {
       </main>
     );
   if (!data) return <HoldingsSkeleton />;
-  if (data.empty || data.holdings.mf.length + data.holdings.stocks.length === 0) {
-    if (!data.empty && (data.holdings.bonds.length || data.holdings.nps)) return <Ledger mf={[]} stocks={[]} bonds={data.holdings.bonds} nps={data.holdings.nps} isDemo={data.is_demo} />;
+  const us = data.empty ? [] : (data.holdings.us ?? []);
+  if (data.empty || data.holdings.mf.length + data.holdings.stocks.length + us.length === 0) {
+    if (!data.empty && (data.holdings.bonds.length || data.holdings.nps)) return <Ledger mf={[]} stocks={[]} us={[]} bonds={data.holdings.bonds} nps={data.holdings.nps} isDemo={data.is_demo} />;
     return <EmptyState />;
   }
-  return <Ledger mf={data.holdings.mf} stocks={data.holdings.stocks} bonds={data.holdings.bonds} nps={data.holdings.nps} fees={data.costs?.rows} isDemo={data.is_demo} />;
+  return <Ledger mf={data.holdings.mf} stocks={data.holdings.stocks} us={us} bonds={data.holdings.bonds} nps={data.holdings.nps} fees={data.costs?.rows} isDemo={data.is_demo} />;
 }
 
-function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: Stock[]; bonds: Bond[]; nps: Nps; fees?: FeeRow[]; isDemo: boolean }) {
+function Ledger({ mf, stocks, us, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; bonds: Bond[]; nps: Nps; fees?: FeeRow[]; isDemo: boolean }) {
   const qs = useQueryState();
   const [open, setOpen] = useState<Holding | null>(null);
-  const all: Holding[] = useMemo(() => [...mf, ...stocks], [mf, stocks]);
+  const all: Holding[] = useMemo(() => [...mf, ...stocks, ...us], [mf, stocks, us]);
 
   const counts = useMemo(() => {
-    const c = { all: all.length, funds: 0, etfs: 0, stocks: 0 };
+    const c = { all: all.length, funds: 0, etfs: 0, stocks: 0, us: 0 };
     for (const h of all) c[tabOf(h)]++;
     return c;
   }, [all]);
@@ -282,12 +292,12 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
   const grand = useMemo(() => {
     const value = all.reduce((a, h) => a + h.value, 0);
     const day = all.reduce((a, h) => a + (h.day_change ?? 0), 0);
-    const cost = mf.reduce((a, f) => a + (f.gain != null && f.cost ? f.cost : 0), 0);
-    const gain = mf.reduce((a, f) => a + (f.gain ?? 0), 0);
-    const costedFunds = mf.filter((f) => f.gain != null).length;
+    const cost = all.reduce((a, h) => a + (h.gain != null && h.cost ? h.cost : 0), 0);
+    const gain = all.reduce((a, h) => a + (h.gain ?? 0), 0);
+    const costedFunds = all.filter((h) => h.gain != null).length;
     const latest = all.map((h) => h.price_date ?? "").sort().pop() || null;
     return { value, day, dayPct: dayPct(value, day), cost, gain, costedFunds, latest };
-  }, [all, mf]);
+  }, [all]);
   const shown = useCountUp(grand.value);
 
   const acct = qs.acct && accounts.includes(qs.acct) ? qs.acct : null;
@@ -300,7 +310,7 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
       if (acct && !h.lots.some((l) => l.account === acct)) continue;
       if (plan && !(h.kind === "mf" && h.plan === plan)) continue;
       if (needle) {
-        const hay = [h.name, h.statement_name, h.isin, h.kind === "stock" ? h.symbol : h.meta?.name].filter(Boolean).join(" ").toLowerCase();
+        const hay = [h.name, h.kind !== "us" ? h.statement_name : null, h.kind !== "us" ? h.isin : null, h.kind !== "mf" ? h.symbol : h.meta?.name].filter(Boolean).join(" ").toLowerCase();
         if (!hay.includes(needle)) continue;
       }
       out.push(toRow(h, acct));
@@ -318,7 +328,7 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
 
   const filtered = !!(acct || plan || needle);
   const tabLabel = TABS.find((t) => t.id === qs.tab)!.label;
-  const showGainCol = qs.tab !== "stocks";
+  const showGainCol = true;
   const sortHeader = (id: Sort, label: string, align: "left" | "right" = "right") => (
     <button
       type="button"
@@ -340,7 +350,7 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
         <div className="min-w-0">
           <h1 className="page-title">Holdings</h1>
           <p className="mt-1 text-sm text-ink-3">
-            {[counts.funds && `${counts.funds} fund${counts.funds > 1 ? "s" : ""}`, counts.etfs && `${counts.etfs} ETF${counts.etfs > 1 ? "s" : ""}`, counts.stocks && `${counts.stocks} stock${counts.stocks > 1 ? "s" : ""}`, accounts.length > 1 && `${accounts.length} accounts`]
+            {[counts.funds && `${counts.funds} fund${counts.funds > 1 ? "s" : ""}`, counts.etfs && `${counts.etfs} ETF${counts.etfs > 1 ? "s" : ""}`, counts.stocks && `${counts.stocks} stock${counts.stocks > 1 ? "s" : ""}`, counts.us && `${counts.us} US stock${counts.us > 1 ? "s" : ""}`, accounts.length > 1 && `${accounts.length} accounts`]
               .filter(Boolean)
               .join(" · ")}
             {isDemo && " · sample portfolio"}
@@ -381,7 +391,7 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
                   {signedInr(grand.gain)}
                   <span className="ml-1.5 text-sm font-medium">{grand.cost ? pct(grand.gain / grand.cost) : ""}</span>
                   <span className="block text-xs font-normal text-ink-3">
-                    on {inrShort(grand.cost)} invested in {grand.costedFunds} of {mf.length} funds with a known cost
+                    on {inrShort(grand.cost)} invested in {grand.costedFunds} of {all.length} holdings with a known cost
                   </span>
                 </>
               ) : (
@@ -519,7 +529,7 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
                         <span className="line-clamp-2 font-semibold leading-snug text-ink">{r.name}</span>
                         <Subline r={r} />
                         <span className="num mt-1 block text-xs text-ink-3">
-                          {units(r.qty)} {unitWord(r.h, r.qty)} × {r.h.price ? inr(r.h.price, { paise: true }) : "—"}
+                          {units(r.qty)} {unitWord(r.h, r.qty)} × {priceText(r.h)}
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
@@ -592,12 +602,12 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
                         </button>
                         <Subline r={r} />
                         <span className="num mt-1 block text-xs text-ink-3 lg:hidden">
-                          {units(r.qty)} × {r.h.price ? inr(r.h.price, { paise: true }) : "—"}
+                          {units(r.qty)} × {priceText(r.h)}
                         </span>
                       </td>
                       <td className="num hidden whitespace-nowrap border-t border-rule px-3 py-3 text-right text-ink-2 group-hover:bg-sunk/60 lg:table-cell">{units(r.qty)}</td>
                       <td className="num hidden whitespace-nowrap border-t border-rule px-3 py-3 text-right group-hover:bg-sunk/60 lg:table-cell">
-                        <span className="block text-ink">{r.h.price ? inr(r.h.price, { paise: true }) : "—"}</span>
+                        <span className="block text-ink">{priceText(r.h)}</span>
                         {r.h.price_date && <span className="block text-xs text-ink-3">{dateIN(r.h.price_date).replace(/ \d{4}$/, "")}</span>}
                       </td>
                       <td className="num whitespace-nowrap border-t border-rule px-3 py-3 text-right font-semibold text-ink group-hover:bg-sunk/60">{inr(r.value)}</td>
@@ -646,8 +656,8 @@ function Ledger({ mf, stocks, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: 
                 </tfoot>
               </table>
               <p className="mt-3 text-xs text-ink-3">
-                {qs.tab !== "funds" && qs.tab !== "etfs" && "Gain shows “—” where the cost isn't on your statement: a summary demat statement lists what you hold, not what you paid. "}
-                {grand.latest && `Prices as of ${dateIN(grand.latest)}: NSE closing prices for stocks and ETFs, AMFI NAVs for funds.`}
+                {qs.tab !== "funds" && qs.tab !== "etfs" && "Gain shows “—” where the cost isn't on your statement: some demat statements list what you hold, not what you paid. "}
+                {grand.latest && `Prices as of ${dateIN(grand.latest)}: NSE closing prices for stocks and ETFs, AMFI NAVs for funds${us.length ? ", US closing prices in dollars, with values in rupees at today's rate" : ""}.`}
               </p>
             </>
           )}
