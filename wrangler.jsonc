@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Kosh website: the Next.js static export (./out) on Workers Static Assets. No Worker script runs;
+  // asset requests are free and unlimited. Build and deploy with ./deploy/cloudflare.sh.
+  "name": "kosh",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash"
+  },
+  "workers_dev": true,
+  "routes": [{ "pattern": "kosh.anmolbisht.com", "custom_domain": true }]
+}

@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
+// Built once into a file for the static export.
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Kosh — mutual funds & stocks in one view",
