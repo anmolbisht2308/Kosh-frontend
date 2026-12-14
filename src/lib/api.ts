@@ -76,7 +76,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 export type User = { id: string; email: string; name?: string | null };
 
 /** One account / folio a position sits in (the same ISIN can be in several). */
-export type Lot = { id: string; account?: string | null; account_id?: string | null; value_usd?: number | null; price_usd?: number | null; held_in: "folio" | "demat"; folio?: string | null; units?: number; qty?: number; price?: number; value: number; cost?: number | null; has_transactions?: boolean };
+export type Lot = { id: string; account?: string | null; account_id?: string | null; value_usd?: number | null; price_usd?: number | null; network?: string | null; symbol?: string; held_in: "folio" | "demat"; folio?: string | null; units?: number; qty?: number; price?: number; value: number; cost?: number | null; has_transactions?: boolean };
 
 /** Public fund facts (Kuvera scheme data): expense ratio, risk, category, trailing returns. */
 export type FundMeta = {
@@ -154,12 +154,15 @@ export type Insight = {
   rows: { name: string; value?: number; yearly?: number; gap?: number; direct_name?: string; detail?: string }[];
 };
 
-/** One uploaded holdings statement = one account (a demat, a fund app's folios, or a US stocks account). */
+/** One uploaded holdings statement = one account (a demat, a fund app's folios, or a US stocks account), or a crypto wallet. */
 export type Account = {
   id: string;
   label: string;
   broker?: string | null;
-  kind: "demat" | "mf" | "us" | "mixed";
+  kind: "demat" | "mf" | "us" | "mixed" | "crypto";
+  /** Crypto wallets: the public address and which networks it covers. */
+  address?: string;
+  network?: string;
   filename?: string | null;
   as_of?: string | null;
   uploaded_at?: string | null;
@@ -192,6 +195,27 @@ export type UsStock = {
   gain_pct?: number | null;
   day_change?: number;
   fx?: number;
+  lots: Lot[];
+};
+
+/** A coin or token across your wallets, read live from the blockchain and priced in rupees (CoinGecko). */
+export type Crypto = {
+  id: string;
+  kind: "crypto";
+  isin?: null;
+  statement_name?: undefined;
+  coin: string;
+  name: string;
+  symbol: string;
+  qty: number;
+  price?: number | null;
+  price_date?: string;
+  value: number;
+  cost?: null;
+  gain?: undefined;
+  gain_pct?: undefined;
+  day_change?: number;
+  networks: string[];
   lots: Lot[];
 };
 
@@ -245,15 +269,16 @@ export type Portfolio =
       mf: { value: number; invested: number; invested_value: number; gain: number; cost_known_for: number; count: number; lots: number };
       stocks: { value: number; count: number; lots: number };
       us: { value: number; count: number; lots: number; usd_inr: number | null; value_usd: number };
+      crypto?: { value: number; count: number; lots: number; wallets: number };
       /** Stocks (Indian and US) where the statement gives a buy cost. */
       equity_gain: { invested: number; invested_value: number; gain: number; cost_known_for: number };
       allocation: { key: string; label: string; value: number; share: number }[];
       accounts: { label: string; kind: string; value: number; count: number; statement?: number | null }[];
       history: { month: string; value: number }[];
-      movers: { id: string; name: string; kind: "mf" | "stock" | "us"; day_change: number; value: number }[];
+      movers: { id: string; name: string; kind: "mf" | "stock" | "us" | "crypto"; day_change: number; value: number }[];
       costs: Costs;
       exposure?: Exposure;
-      holdings: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; bonds: Bond[]; nps: Nps };
+      holdings: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; crypto?: Crypto[]; bonds: Bond[]; nps: Nps };
       insights: Insight[];
     };
 

@@ -56,7 +56,7 @@ function AccountName({ label }: { label: string }) {
   );
 }
 
-const KIND_LABEL: Record<Account["kind"], string> = { demat: "Demat", mf: "Mutual funds", us: "US stocks", mixed: "Stocks + US" };
+const KIND_LABEL: Record<Account["kind"], string> = { demat: "Demat", mf: "Mutual funds", us: "US stocks", mixed: "Stocks + US", crypto: "Crypto wallet" };
 const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 /** One uploaded account as a ledger entry: what it is, what it holds, how fresh it is. */
@@ -72,10 +72,10 @@ function AccountEntry({ a, onRemove, busy }: { a: Account; onRemove: () => void;
           </div>
           <p className="text-sm leading-8 text-ink-2">
             <span className={`stamp mr-2 align-[1px] leading-4 ${a.legacy ? "border-haldi-ink text-haldi-ink" : "border-ink-3 text-ink-2"}`}>{a.legacy ? "Earlier CAS" : KIND_LABEL[a.kind] ?? "Holdings"}</span>
-            <span className="whitespace-nowrap">{a.as_of ? `As of ${dateIN(a.as_of)}` : "Date not on statement"}</span>
+            <span className="whitespace-nowrap">{a.kind === "crypto" ? `${a.network ?? "Wallet"} · live` : a.as_of ? `As of ${dateIN(a.as_of)}` : "Date not on statement"}</span>
           </p>
           <p className="truncate text-sm leading-8 text-ink-3">
-            {[parts, a.total != null && a.total > 0 ? `${a.currency === "USD" ? usd(a.total) : inr(a.total)} on the statement` : "", a.unmatched_funds ? `${a.unmatched_funds} not matched to a scheme` : ""].filter(Boolean).join(" · ")}
+            {[parts, a.total != null && a.total > 0 ? a.kind === "crypto" ? `${inr(a.total)} now` : `${a.currency === "USD" ? usd(a.total) : inr(a.total)} on the statement` : "", a.unmatched_funds ? `${a.unmatched_funds} not matched to a scheme` : ""].filter(Boolean).join(" · ")}
           </p>
           {up && (
             <p className="truncate text-xs leading-8 text-ink-3" title={a.filename ?? undefined}>
@@ -141,7 +141,7 @@ export function Settings() {
         <Section
           id="st-statements"
           title="Your accounts"
-          lead="One entry per statement you've added. Upload a newer statement from the same account and it replaces the old one."
+          lead="One entry per statement or crypto wallet you've added. Upload a newer statement from the same account and it replaces the old one. Wallets update on their own."
         >
           {error && !data ? (
             <p role="alert" className="text-sm text-loss">

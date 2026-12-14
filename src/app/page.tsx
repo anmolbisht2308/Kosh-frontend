@@ -20,7 +20,7 @@ const faqs = [
   },
   {
     q: "Which statements does it read?",
-    a: "The holdings statement your broker or fund app lets you download, as Excel, CSV or PDF: one per demat account, one from your mutual fund app, and one from your US stocks account. Upload them all and Kosh counts each holding once.",
+    a: "The holdings statement your broker or fund app lets you download, as Excel, CSV or PDF: one per demat account, one from your mutual fund app, and one from your US stocks account. Upload them all and Kosh counts each holding once. Crypto wallets (MetaMask, Bitcoin, Solana) can be added by their public address, watch-only.",
   },
   {
     q: "Will Kosh tell me what to buy?",

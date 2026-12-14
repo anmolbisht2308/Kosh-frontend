@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, type Costs, type Fund, type Lot, type Stock, type Txn, type UsStock } from "@/lib/api";
+import { api, type Costs, type Crypto, type Fund, type Lot, type Stock, type Txn, type UsStock } from "@/lib/api";
 import { dateIN, inr, pct, signedInr, tidyName, tone, units } from "@/lib/format";
 import { closeMenus } from "./ui/overlay";
 
 /* One holding, opened from the Holdings ledger: a side drawer on larger screens, a bottom sheet on phones.
    Focus moves in and stays in (Tab wraps), Esc or a tap outside closes, and focus goes back to the row. */
 
-export type Holding = Fund | Stock | UsStock;
+export type Holding = Fund | Stock | UsStock | Crypto;
 /** The fund's row from the portfolio's fee table (has an expense ratio even when fund facts are missing). */
 export type FeeRow = Costs["rows"][number];
 
@@ -32,7 +32,7 @@ export const dayPct = (value: number, change?: number | null) => (change == null
 /** "Equity Scheme - Mid Cap Fund" → "Mid Cap Fund" */
 export const fundCategory = (f: Fund) => (f.meta?.fund_category ?? f.category?.split(" - ").pop() ?? "").replace(/\s+/g, " ").trim() || null;
 export const priceSource = (h: Holding) =>
-  h.kind === "us" ? "US close" : h.kind === "stock" || (h.kind === "mf" && (h.price_source === "nse" || h.plan === "etf")) ? "NSE close" : "AMFI NAV";
+  h.kind === "crypto" ? "CoinGecko" : h.kind === "us" ? "US close" : h.kind === "stock" || (h.kind === "mf" && (h.price_source === "nse" || h.plan === "etf")) ? "NSE close" : "AMFI NAV";
 /** "$1,234.56" */
 export const usd = (n?: number | null) => (n == null ? "—" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 /** Statement names carry control characters and registrar codes; show them as printed, but readable. */
@@ -261,8 +261,20 @@ function Transactions({ h }: { h: Holding }) {
   );
 }
 
+/** Where a lot sits: the wallet and network for crypto, the account (or folio) otherwise. */
+const lotPlace = (h: Holding, l: Lot) => (h.kind === "crypto" ? [shortAccount(l.account), l.network].filter(Boolean).join(" · ") : l.held_in === "folio" ? "Mutual fund folio" : shortAccount(l.account));
+
 function Lots({ h }: { h: Holding }) {
-  const unit = h.kind === "mf" ? "Units" : "Shares";
+  const unit = h.kind === "mf" ? "Units" : h.kind === "crypto" ? h.symbol : "Shares";
+  if (h.kind === "crypto" && h.lots.length === 1) {
+    const l = h.lots[0];
+    return (
+      <dl className="mt-2">
+        <Fact k="Wallet" v={shortAccount(l.account)} />
+        <Fact k="Network" v={l.network ?? "—"} />
+      </dl>
+    );
+  }
   if (h.lots.length === 1) {
     const l = h.lots[0];
     return (
@@ -281,7 +293,7 @@ function Lots({ h }: { h: Holding }) {
         <thead className="text-left text-xs text-ink-3">
           <tr className="border-b border-rule">
             <th scope="col" className="py-2 pr-3 font-semibold">
-              Account
+              {h.kind === "crypto" ? "Wallet · network" : "Account"}
             </th>
             <th scope="col" className="px-2 py-2 text-right font-semibold">
               {unit}
@@ -300,8 +312,8 @@ function Lots({ h }: { h: Holding }) {
           {h.lots.map((l) => (
             <tr key={l.id}>
               <td className="py-2 pr-3">
-                <span className="block">{l.held_in === "folio" ? "Mutual fund folio" : shortAccount(l.account)}</span>
-                <span className="num block text-xs text-ink-3">{l.folio ? `Folio ${l.folio}` : "Demat"}</span>
+                <span className="block">{lotPlace(h, l)}</span>
+                {h.kind !== "crypto" && <span className="num block text-xs text-ink-3">{l.folio ? `Folio ${l.folio}` : "Demat"}</span>}
               </td>
               <td className="num px-2 py-2 text-right text-ink-2">{units(lotQty(l))}</td>
               <td className="num px-2 py-2 text-right">
@@ -397,7 +409,7 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
   const qty = qtyOf(h);
   const dp = dayPct(h.value, h.day_change);
   const stmt = cleanStatementName(h.statement_name);
-  const kindLabel = h.kind === "stock" ? "Stock" : h.kind === "us" ? "US stock" : isEtf(h) ? "ETF" : "Mutual fund";
+  const kindLabel = h.kind === "stock" ? "Stock" : h.kind === "us" ? "US stock" : h.kind === "crypto" ? "Crypto" : isEtf(h) ? "ETF" : "Mutual fund";
   const cost = h.cost ?? null;
   const gain = h.gain ?? null;
   const gainPct = h.gain_pct ?? (cost && gain != null ? gain / cost : null);
@@ -417,6 +429,7 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
             {fund && fund.plan !== "etf" && <PlanStamp plan={fund.plan} />}
             {h.kind === "stock" && h.symbol && <span className="stamp border-ink-3 text-ink-2">NSE · {h.symbol}</span>}
             {h.kind === "us" && <span className="stamp border-ink-3 text-ink-2">US · {h.symbol}</span>}
+            {h.kind === "crypto" && <span className="stamp border-ink-3 text-ink-2">{h.symbol}</span>}
             {isEtf(h) && <PlanStamp plan="etf" />}
           </p>
           <h2 className="mt-1.5 font-display text-xl font-bold leading-snug text-ink sm:text-2xl">{name}</h2>
@@ -449,7 +462,7 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
           <Figure label={h.kind === "mf" && !isEtf(h) ? "NAV" : "Price"} sub={h.price_date ? `${priceSource(h)}, ${dateIN(h.price_date)}` : priceSource(h)}>
             {h.kind === "us" ? usd(h.price_usd) : h.price ? inr(h.price, { paise: true }) : "—"}
           </Figure>
-          <Figure label={h.kind === "mf" ? "Units" : "Shares"} sub={h.lots.length > 1 ? `in ${h.lots.length} accounts` : undefined}>
+          <Figure label={h.kind === "mf" ? "Units" : h.kind === "crypto" ? "Amount" : "Shares"} sub={h.lots.length > 1 ? `in ${h.lots.length} ${h.kind === "crypto" ? "places" : "accounts"}` : undefined}>
             {units(qty)}
           </Figure>
           {fund ? (
@@ -464,6 +477,10 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
                 {fund.xirr != null ? pct(fund.xirr) : <span className="font-normal text-ink-2">Needs SIP history</span>}
               </Figure>
             </>
+          ) : h.kind === "crypto" ? (
+            <Figure label="Invested" sub="A wallet doesn't record what you paid">
+              <span className="font-normal text-ink-2">Not known</span>
+            </Figure>
           ) : (
             <>
               <Figure label="Invested" sub={h.kind === "us" && cost != null ? "Dollar cost at today's rate" : cost == null ? "Not on this statement" : undefined}>
@@ -474,7 +491,9 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
               </Figure>
             </>
           )}
-          {h.kind === "us" ? (
+          {h.kind === "crypto" ? (
+            <Figure label="Networks">{h.networks.join(", ") || "—"}</Figure>
+          ) : h.kind === "us" ? (
             <Figure label="Value in dollars" sub={h.fx ? `at ₹${h.fx.toFixed(2)} per $` : undefined}>
               {usd(h.value_usd)}
             </Figure>
@@ -521,7 +540,7 @@ export function HoldingDetail({ holding: h, fee, onClose }: { holding: Holding; 
 
         <section className="mt-6" aria-labelledby="hd-where">
           <h3 id="hd-where" className="section-title">
-            {h.lots.length > 1 ? `Across ${h.lots.length} accounts` : "Where you hold it"}
+            {h.lots.length > 1 ? `Across ${h.lots.length} ${h.kind === "crypto" ? "wallets and networks" : "accounts"}` : "Where you hold it"}
           </h3>
           <Lots h={h} />
         </section>

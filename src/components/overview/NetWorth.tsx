@@ -73,7 +73,7 @@ export function NetWorth({ d }: { d: Full }) {
           </p>
         )}
         <p className="mt-2 text-xs text-ink-3">
-          {updated ? `Prices updated ${updated}` : "Prices"} · fund NAVs from AMFI, stock closes from NSE{d.holdings.us?.length ? ", US closes in rupees at today's rate" : ""}
+          {updated ? `Prices updated ${updated}` : "Prices"} · fund NAVs from AMFI, stock closes from NSE{d.holdings.us?.length ? ", US closes in rupees at today's rate" : ""}{d.holdings.crypto?.length ? ", crypto live from CoinGecko" : ""}
         </p>
       </div>
 

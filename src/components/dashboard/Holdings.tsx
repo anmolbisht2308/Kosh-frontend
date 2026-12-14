@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { API_URL, getToken, type Bond, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
+import { API_URL, getToken, type Bond, type Crypto, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
 import { dateIN, inr, inrShort, pct, signedInr, tidyName, tone, units } from "@/lib/format";
 import { usePortfolio } from "@/lib/usePortfolio";
 import { HoldingDetail, PlanStamp, dayPct, fundCategory, isEtf, lotQty, qtyOf, shortAccount, usd, type FeeRow, type Holding } from "../HoldingDetail";
@@ -14,7 +14,7 @@ import { toast } from "../ui/Toast";
 /* The Holdings ledger: every fund, ETF and stock on one ruled page. Filters live in the URL
    (?tab=stocks&sort=today&acct=…&plan=regular&q=…) so a view can be bookmarked or shared. */
 
-type Tab = "all" | "funds" | "etfs" | "stocks" | "us";
+type Tab = "all" | "funds" | "etfs" | "stocks" | "us" | "crypto";
 type Sort = "value" | "today" | "gain" | "name";
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "All" },
@@ -22,6 +22,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "etfs", label: "ETFs" },
   { id: "stocks", label: "Stocks" },
   { id: "us", label: "US stocks" },
+  { id: "crypto", label: "Crypto" },
 ];
 const SORTS: { id: Sort; label: string; short: string }[] = [
   { id: "value", label: "Value", short: "Value ↓" },
@@ -29,7 +30,7 @@ const SORTS: { id: Sort; label: string; short: string }[] = [
   { id: "gain", label: "Gain %", short: "Gain % ↓" },
   { id: "name", label: "Name, A–Z", short: "Name A–Z" },
 ];
-const tabOf = (h: Holding): Exclude<Tab, "all"> => (h.kind === "stock" ? "stocks" : h.kind === "us" ? "us" : isEtf(h) ? "etfs" : "funds");
+const tabOf = (h: Holding): Exclude<Tab, "all"> => (h.kind === "stock" ? "stocks" : h.kind === "us" ? "us" : h.kind === "crypto" ? "crypto" : isEtf(h) ? "etfs" : "funds");
 
 /** One ledger line: the holding, seen through the current account filter. */
 type Row = {
@@ -180,6 +181,11 @@ function Subline({ r }: { r: Row }) {
     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
       {h.kind === "stock" ? (
         <span className="font-mono text-[12px] font-medium tracking-wide text-ink-2">{h.symbol ?? h.isin}</span>
+      ) : h.kind === "crypto" ? (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-[12px] font-medium tracking-wide text-ink-2">{h.symbol}</span>
+          <span>{h.networks.length > 2 ? `${h.networks.length} networks` : h.networks.join(" · ")}</span>
+        </span>
       ) : h.kind === "us" ? (
         <span className="flex items-center gap-1.5">
           <span className="font-mono text-[12px] font-medium tracking-wide text-ink-2">{h.symbol}</span>
@@ -191,7 +197,9 @@ function Subline({ r }: { r: Row }) {
           {h.plan !== "etf" && fundCategory(h) && <span>{fundCategory(h)}</span>}
         </>
       )}
-      {r.lots > 1 && <span className="badge bg-haldi-soft text-haldi-ink">{r.lots} accounts</span>}
+      {h.kind === "crypto"
+        ? new Set(h.lots.map((l) => l.account_id)).size > 1 && <span className="badge bg-haldi-soft text-haldi-ink">{new Set(h.lots.map((l) => l.account_id)).size} wallets</span>
+        : r.lots > 1 && <span className="badge bg-haldi-soft text-haldi-ink">{r.lots} accounts</span>}
     </span>
   );
 }
@@ -199,7 +207,7 @@ function Subline({ r }: { r: Row }) {
 /** US stocks show their dollar price; everything else in rupees. */
 const priceText = (h: Holding) => (h.kind === "us" ? usd(h.price_usd) : h.price ? inr(h.price, { paise: true }) : "—");
 
-const unitWord = (h: Holding, n: number) => (h.kind === "mf" ? (n === 1 ? "unit" : "units") : n === 1 ? "share" : "shares");
+const unitWord = (h: Holding, n: number) => (h.kind === "crypto" ? h.symbol : h.kind === "mf" ? (n === 1 ? "unit" : "units") : n === 1 ? "share" : "shares");
 
 /* ---------- loading / empty / error ---------- */
 
@@ -265,20 +273,21 @@ export function Holdings() {
     );
   if (!data) return <HoldingsSkeleton />;
   const us = data.empty ? [] : (data.holdings.us ?? []);
-  if (data.empty || data.holdings.mf.length + data.holdings.stocks.length + us.length === 0) {
-    if (!data.empty && (data.holdings.bonds.length || data.holdings.nps)) return <Ledger mf={[]} stocks={[]} us={[]} bonds={data.holdings.bonds} nps={data.holdings.nps} isDemo={data.is_demo} />;
+  const coins = data.empty ? [] : (data.holdings.crypto ?? []);
+  if (data.empty || data.holdings.mf.length + data.holdings.stocks.length + us.length + coins.length === 0) {
+    if (!data.empty && (data.holdings.bonds.length || data.holdings.nps)) return <Ledger mf={[]} stocks={[]} us={[]} coins={[]} bonds={data.holdings.bonds} nps={data.holdings.nps} isDemo={data.is_demo} />;
     return <EmptyState />;
   }
-  return <Ledger mf={data.holdings.mf} stocks={data.holdings.stocks} us={us} bonds={data.holdings.bonds} nps={data.holdings.nps} fees={data.costs?.rows} isDemo={data.is_demo} />;
+  return <Ledger mf={data.holdings.mf} stocks={data.holdings.stocks} us={us} coins={coins} bonds={data.holdings.bonds} nps={data.holdings.nps} fees={data.costs?.rows} isDemo={data.is_demo} />;
 }
 
-function Ledger({ mf, stocks, us, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; bonds: Bond[]; nps: Nps; fees?: FeeRow[]; isDemo: boolean }) {
+function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; coins: Crypto[]; bonds: Bond[]; nps: Nps; fees?: FeeRow[]; isDemo: boolean }) {
   const qs = useQueryState();
   const [open, setOpen] = useState<Holding | null>(null);
-  const all: Holding[] = useMemo(() => [...mf, ...stocks, ...us], [mf, stocks, us]);
+  const all: Holding[] = useMemo(() => [...mf, ...stocks, ...us, ...coins], [mf, stocks, us, coins]);
 
   const counts = useMemo(() => {
-    const c = { all: all.length, funds: 0, etfs: 0, stocks: 0, us: 0 };
+    const c = { all: all.length, funds: 0, etfs: 0, stocks: 0, us: 0, crypto: 0 };
     for (const h of all) c[tabOf(h)]++;
     return c;
   }, [all]);
@@ -310,7 +319,7 @@ function Ledger({ mf, stocks, us, bonds, nps, fees, isDemo }: { mf: Fund[]; stoc
       if (acct && !h.lots.some((l) => l.account === acct)) continue;
       if (plan && !(h.kind === "mf" && h.plan === plan)) continue;
       if (needle) {
-        const hay = [h.name, h.kind !== "us" ? h.statement_name : null, h.kind !== "us" ? h.isin : null, h.kind !== "mf" ? h.symbol : h.meta?.name].filter(Boolean).join(" ").toLowerCase();
+        const hay = [h.name, h.kind !== "us" && h.kind !== "crypto" ? h.statement_name : null, h.kind !== "us" && h.kind !== "crypto" ? h.isin : null, h.kind !== "mf" ? h.symbol : h.meta?.name].filter(Boolean).join(" ").toLowerCase();
         if (!hay.includes(needle)) continue;
       }
       out.push(toRow(h, acct));
@@ -350,7 +359,7 @@ function Ledger({ mf, stocks, us, bonds, nps, fees, isDemo }: { mf: Fund[]; stoc
         <div className="min-w-0">
           <h1 className="page-title">Holdings</h1>
           <p className="mt-1 text-sm text-ink-3">
-            {[counts.funds && `${counts.funds} fund${counts.funds > 1 ? "s" : ""}`, counts.etfs && `${counts.etfs} ETF${counts.etfs > 1 ? "s" : ""}`, counts.stocks && `${counts.stocks} stock${counts.stocks > 1 ? "s" : ""}`, counts.us && `${counts.us} US stock${counts.us > 1 ? "s" : ""}`, accounts.length > 1 && `${accounts.length} accounts`]
+            {[counts.funds && `${counts.funds} fund${counts.funds > 1 ? "s" : ""}`, counts.etfs && `${counts.etfs} ETF${counts.etfs > 1 ? "s" : ""}`, counts.stocks && `${counts.stocks} stock${counts.stocks > 1 ? "s" : ""}`, counts.us && `${counts.us} US stock${counts.us > 1 ? "s" : ""}`, counts.crypto && `${counts.crypto} coin${counts.crypto > 1 ? "s" : ""}`, accounts.length > 1 && `${accounts.length} accounts`]
               .filter(Boolean)
               .join(" · ")}
             {isDemo && " · sample portfolio"}

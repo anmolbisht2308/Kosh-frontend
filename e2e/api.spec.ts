@@ -77,6 +77,16 @@ test("uploads: each holdings statement is an account, and the same account uploa
   expect(del.status).toBe(200);
 });
 
+test("wallets: bad addresses and recovery phrases are refused without touching the blockchain", async () => {
+  const { token } = await signup();
+  const add = (address: string) => apiCall<{ error: string }>("/api/wallets", { body: { address }, token });
+  const phrase = await add(Array(12).fill("abandon").join(" "));
+  expect(phrase.status).toBe(422);
+  expect(phrase.data.error).toContain("recovery phrase");
+  expect((await add("vitalik.eth")).data.error).toContain("0x");
+  expect((await add("0x1234")).status).toBe(422);
+});
+
 test("portfolio maths: values add up and allocation shares sum to 100%", async () => {
   const p = await apiCall<{ total: number; mf: { value: number }; stocks: { value: number }; us: { value: number }; allocation: { share: number; value: number }[]; xirr: number }>("/api/portfolio", { token: tokenOf("demo") });
   const d = p.data;

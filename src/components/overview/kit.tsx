@@ -9,6 +9,7 @@ const ASSET_VAR: Record<string, string> = {
   equity: "var(--color-a-equity)",
   stocks: "var(--color-a-stocks)",
   us: "var(--color-a-us)",
+  crypto: "var(--color-a-crypto)",
   international: "var(--color-a-international)",
   gold: "var(--color-a-gold)",
   debt: "var(--color-a-debt)",
@@ -67,7 +68,7 @@ export function accountName(a: { label: string; kind: string }): { name: string;
   const known = BROKERS.find(([re]) => re.test(broker))?.[1];
   // labels Kosh writes itself are already readable; the all-caps ones come from older CAS uploads
   const name = known ?? (broker === broker.toUpperCase() ? titleCase(broker.replace(/\s+(PRIVATE\s+)?LIMITED$|\s+PVT\.?\s+LTD\.?$|\s+LTD\.?$/i, "")) : broker);
-  const where = a.kind === "cdsl" ? "CDSL demat" : a.kind === "nsdl" ? "NSDL demat" : a.kind === "us" ? "US stocks" : a.kind === "mixed" ? "Stocks + US" : "Demat";
+  const where = a.kind === "cdsl" ? "CDSL demat" : a.kind === "nsdl" ? "NSDL demat" : a.kind === "us" ? "US stocks" : a.kind === "crypto" ? "Crypto wallet" : a.kind === "mixed" ? "Stocks + US" : "Demat";
   return { name, where, tail, printed: broker };
 }
 

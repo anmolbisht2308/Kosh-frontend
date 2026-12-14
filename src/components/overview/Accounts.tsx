@@ -15,7 +15,7 @@ export function Accounts({ d }: { d: Full }) {
         <ul>
           {rows.map((a, i) => {
             const n = accountName(a);
-            const unit = a.kind === "folios" ? "fund" : "holding";
+            const unit = a.kind === "folios" ? "fund" : a.kind === "crypto" ? "coin" : "holding";
             return (
               <li key={a.label} className="rise grid h-16 grid-cols-[minmax(0,1fr)_auto] grid-rows-2 items-end gap-x-4 leading-none" style={{ ["--d" as string]: `${0.05 + i * 0.04}s` }}>
                 <span className="truncate pb-2 font-medium text-ink" title={n.printed}>

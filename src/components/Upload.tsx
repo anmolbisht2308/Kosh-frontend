@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { api, ApiError, type Account } from "@/lib/api";
-import { dateIN } from "@/lib/format";
+import { dateIN, inr } from "@/lib/format";
 import { invalidatePortfolio } from "@/lib/usePortfolio";
 import { toast } from "./ui/Toast";
 
@@ -45,6 +45,20 @@ const SOURCES = [
         <b className="font-semibold text-ink">INDmoney, Vested and similar:</b> US stocks → Reports → Holdings → download Excel or CSV.
       </>,
       <>Kosh reads the dollar prices, updates them daily and shows the value in rupees at today&apos;s rate.</>,
+    ],
+  },
+  {
+    id: "crypto",
+    label: "Crypto",
+    title: "Crypto wallets (watch-only)",
+    steps: [
+      <>
+        <b className="font-semibold text-ink">MetaMask:</b> press Connect MetaMask below, or copy the 0x… address shown under your account name. Kosh checks Ethereum, Polygon, BNB Chain, Arbitrum, Base and Optimism.
+      </>,
+      <>
+        <b className="font-semibold text-ink">Bitcoin or Solana (Phantom and others):</b> copy your wallet&apos;s receiving address and paste it below.
+      </>,
+      <>Kosh only reads the public address. It never asks for your recovery phrase or private key, and can&apos;t move anything. Never type your recovery phrase anywhere.</>,
     ],
   },
 ] as const;
@@ -126,7 +140,7 @@ export function Upload() {
         Add the holdings statement from each app you invest with: every demat, your mutual fund app and your US stocks account. Kosh puts them together in one view and never counts a holding twice. Uploading the same account again replaces it.
       </p>
 
-      <form onSubmit={submit} className="mt-8">
+      <div className="mt-8">
         <ol>
           <Step
             n={1}
@@ -137,7 +151,7 @@ export function Upload() {
               </a>
             }
           >
-            <div className="segmented grid w-full grid-cols-3 sm:inline-flex sm:w-auto" role="group" aria-label="What you hold">
+            <div className="segmented grid w-full grid-cols-2 sm:inline-flex sm:w-auto" role="group" aria-label="What you hold">
               {SOURCES.map((s) => (
                 <button key={s.id} type="button" aria-pressed={source === s.id} onClick={() => setSource(s.id)} className="seg min-h-10">
                   {s.label}
@@ -157,7 +171,13 @@ export function Upload() {
             </div>
           </Step>
 
+          {source === "crypto" ? (
+            <Step n={2} title="Add your wallet" id="statement-pick" last>
+              <WalletForm />
+            </Step>
+          ) : (
           <Step n={2} title="Add the files" id="statement-pick" last>
+            <form onSubmit={submit}>
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -237,17 +257,189 @@ export function Upload() {
               </svg>
               Read in memory, then discarded. Kosh keeps only the list of holdings.
             </p>
+            </form>
           </Step>
+          )}
         </ol>
-      </form>
+      </div>
     </main>
+  );
+}
+
+type Eip1193 = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
+type Added = { address: string; state: "reading" | "done" | "error"; error?: string; account?: Account; replaced?: boolean };
+
+/** Watch-only wallets: connect MetaMask (address only, no signing) or paste any address. */
+function WalletForm() {
+  const [address, setAddress] = useState("");
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [added, setAdded] = useState<Added[]>([]);
+  const eth = typeof window !== "undefined" ? (window as unknown as { ethereum?: Eip1193 }).ethereum : undefined;
+
+  const save = async (addr: string, source: "metamask" | "pasted", name?: string) => {
+    setAdded((cur) => [...cur.filter((a) => a.address !== addr), { address: addr, state: "reading" }]);
+    try {
+      const r = await api<Result>("/api/wallets", { body: { address: addr, label: name || undefined, source } });
+      setAdded((cur) => cur.map((a) => (a.address === addr ? { address: addr, state: "done", account: r.account, replaced: r.replaced } : a)));
+      return true;
+    } catch (x) {
+      // a pasted address that fails is a typo: say so above the field rather than listing it
+      if (source === "pasted") {
+        setAdded((cur) => cur.filter((a) => a.address !== addr));
+        setErr((x as ApiError).message);
+      } else setAdded((cur) => cur.map((a) => (a.address === addr ? { address: addr, state: "error", error: (x as ApiError).message } : a)));
+      return false;
+    }
+  };
+
+  const connect = async () => {
+    if (!eth) return;
+    setErr(null);
+    setBusy(true);
+    try {
+      const accounts = ((await eth.request({ method: "eth_requestAccounts" })) as string[]) ?? [];
+      if (!accounts.length) throw new Error("MetaMask didn't share an address");
+      let ok = 0;
+      for (const a of accounts.slice(0, 5)) if (await save(a, "metamask")) ok++;
+      if (ok) {
+        invalidatePortfolio();
+        toast.success(`${ok} wallet${ok === 1 ? "" : "s"} added`);
+      }
+    } catch (x) {
+      const code = (x as { code?: number }).code;
+      setErr(code === 4001 ? "You closed the MetaMask window. Press Connect again, or paste the address instead." : (x as Error).message || "MetaMask didn't connect");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const paste = async (e: FormEvent) => {
+    e.preventDefault();
+    const a = address.trim();
+    if (!a) return setErr("Paste a wallet address first");
+    if (a.split(/\s+/).length >= 12) {
+      // never send something shaped like a recovery phrase anywhere, not even to Kosh
+      setAddress("");
+      return setErr("That looks like a recovery phrase. Never share it with anyone, Kosh included. Kosh only needs the public address.");
+    }
+    setErr(null);
+    setBusy(true);
+    if (await save(a, "pasted", label.trim())) {
+      invalidatePortfolio();
+      toast.success("Wallet added");
+      setAddress("");
+      setLabel("");
+    }
+    setBusy(false);
+  };
+
+  const done = added.filter((a) => a.state === "done");
+  return (
+    <div>
+      <div className="panel p-4 sm:p-5">
+        <h3 className="font-semibold">MetaMask</h3>
+        {eth ? (
+          <>
+            <p className="mt-1 text-sm text-ink-2">MetaMask asks which account to share. Kosh gets the address only: no signing, no permissions to spend.</p>
+            <button type="button" onClick={connect} disabled={busy} className="btn-primary mt-3 min-h-11">
+              <FoxIcon />
+              Connect MetaMask
+            </button>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-ink-2">
+            MetaMask isn&apos;t in this browser. On a phone, open Kosh inside the MetaMask app&apos;s browser, or copy your address from MetaMask and paste it below.
+          </p>
+        )}
+      </div>
+
+      <form onSubmit={paste} className="panel mt-3 p-4 sm:p-5">
+        <h3 className="font-semibold">Paste an address</h3>
+        <label htmlFor="wallet-address" className="mt-3 block text-sm font-medium">
+          Wallet address
+        </label>
+        <input
+          id="wallet-address"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="0x…, bc1… or a Solana address"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          disabled={busy}
+          className="field mt-1.5 min-h-11 font-mono text-sm"
+        />
+        <label htmlFor="wallet-label" className="mt-3 block text-sm font-medium">
+          Name <span className="font-normal text-ink-3">(optional)</span>
+        </label>
+        <input id="wallet-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} placeholder="e.g. Ledger, Phantom" disabled={busy} className="field mt-1.5 min-h-11 text-sm" />
+        <button disabled={busy} className="btn-ghost mt-4 min-h-11">
+          {busy ? "Reading the blockchain…" : "Add wallet"}
+        </button>
+      </form>
+
+      {added.length > 0 && (
+        <ul className="mt-4 divide-y divide-rule rounded-lg border border-rule bg-card" aria-label="Wallets added">
+          {added.map((a) => (
+            <li key={a.address} className="flex items-start gap-3 p-3 sm:p-4">
+              <StateDot state={a.state} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{a.account?.label ?? `${a.address.slice(0, 6)}…${a.address.slice(-4)}`}</p>
+                <p className="text-sm text-ink-3">
+                  {a.state === "reading" && "Reading balances…"}
+                  {a.state === "done" && a.account && (
+                    <>
+                      {a.replaced ? "Already added, balances refreshed" : "Added"}: {a.account.counts?.crypto ? `${a.account.counts.crypto} coin${a.account.counts.crypto === 1 ? "" : "s"}` : "no coins Kosh tracks yet"}
+                      {a.account.total ? ` · ${inr(a.account.total)}` : ""}
+                    </>
+                  )}
+                  {a.state === "error" && <span className="font-medium text-loss">{a.error}</span>}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {err && (
+        <p role="alert" className="mt-4 flex items-start gap-2 rounded-md border border-loss/25 bg-loss-soft px-3 py-2.5 text-sm font-medium text-loss">
+          <AlertIcon />
+          <span>{err}</span>
+        </p>
+      )}
+
+      {done.length > 0 && !busy && (
+        <div className="mt-5 flex flex-wrap gap-3" role="status">
+          <Link href="/app" className="btn-primary min-h-11">
+            See my portfolio
+          </Link>
+          <Link href="/app/settings#st-statements" className="btn-quiet min-h-11">
+            Manage accounts
+          </Link>
+        </div>
+      )}
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-ink-3">
+        Watch-only. Balances are public on the blockchain; Kosh keeps the address so it can check them.
+      </p>
+    </div>
+  );
+}
+
+function FoxIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
+      <path d="M3 3l5.5 4h3L17 3l-1.2 6.5L17 14l-4.5 3h-5L3 14l1.2-4.5z" />
+      <path d="M7.5 11.5h.01M12.5 11.5h.01" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
   );
 }
 
 export const countsText = (a: Pick<Account, "counts">) => {
   const c = a.counts ?? {};
   const n = (k: string, one: string, many = `${one}s`) => (c[k] ? `${c[k]} ${c[k] === 1 ? one : many}` : "");
-  return [n("stocks", "stock"), n("mf", "fund"), n("us", "US stock"), n("bonds", "bond")].filter(Boolean).join(", ");
+  return [n("stocks", "stock"), n("mf", "fund"), n("us", "US stock"), n("bonds", "bond"), n("crypto", "coin")].filter(Boolean).join(", ");
 };
 
 function FileRow({ it, busy, onPassword, onRemove }: { it: Item; busy: boolean; onPassword: (v: string) => void; onRemove: () => void }) {
