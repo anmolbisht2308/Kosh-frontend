@@ -12,6 +12,7 @@ const ASSET_VAR: Record<string, string> = {
   crypto: "var(--color-a-crypto)",
   international: "var(--color-a-international)",
   gold: "var(--color-a-gold)",
+  silver: "var(--color-k-silver)",
   debt: "var(--color-a-debt)",
   hybrid: "var(--color-a-hybrid)",
 };

@@ -76,7 +76,13 @@ test.describe("portfolio", () => {
     await expect(page.getByRole("heading", { name: "Worth knowing" })).toBeVisible();
     await expect(page.getByText(/Regular plans? (cost|in)/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Where your money is" })).toBeVisible();
-    await expect(page.getByRole("img", { name: /Equity funds \d+%/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Asset mix: Indian equity \d+%/ })).toBeVisible();
+    // picking a class opens its subcategories with what was invested and what it is worth now
+    const equity = page.getByRole("button", { name: /^Indian equity/ });
+    await equity.click();
+    await expect(equity).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("table", { name: "Inside Indian equity" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Inside Indian equity" }).getByRole("columnheader", { name: "Invested" })).toBeVisible();
     await page.goto("/app/holdings");
     await expect(page.getByRole("tab", { name: /Funds 6/ })).toBeVisible();
     await page.getByRole("tab", { name: /Stocks 7/ }).click();

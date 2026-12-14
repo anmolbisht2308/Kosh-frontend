@@ -92,6 +92,11 @@ test("portfolio maths: values add up and allocation shares sum to 100%", async (
   const d = p.data;
   expect(Math.abs(d.mf.value + d.stocks.value + d.us.value - d.total)).toBeLessThan(1);
   expect(Math.abs(d.allocation.reduce((s, a) => s + a.share, 0) - 1)).toBeLessThan(0.001);
+  // the overview chart's classes cover everything, and each class is the sum of its subcategories
+  const mix = (p.data as unknown as { breakdown: { value: number; share: number; subs: { value: number }[] }[] }).breakdown;
+  expect(Math.abs(mix.reduce((s, c) => s + c.share, 0) - 1)).toBeLessThan(0.001);
+  expect(Math.abs(mix.reduce((s, c) => s + c.value, 0) - d.total)).toBeLessThan(1);
+  for (const c of mix) expect(Math.abs(c.subs.reduce((s, x) => s + x.value, 0) - c.value)).toBeLessThan(1);
   expect(d.xirr).toBeGreaterThan(-0.5);
   expect(d.xirr).toBeLessThan(1);
 });

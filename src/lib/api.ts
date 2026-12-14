@@ -219,6 +219,25 @@ export type Crypto = {
   lots: Lot[];
 };
 
+/** One slice of the overview chart: an asset class, or a subcategory inside one. */
+export type MixSlice = {
+  key: string;
+  label: string;
+  value: number;
+  /** of the whole portfolio */
+  share: number;
+  /** what was paid, for the holdings whose statement gives a cost (null when none does) */
+  invested: number | null;
+  /** today's value of just those holdings, so gain compares like with like */
+  invested_value: number | null;
+  gain: number | null;
+  count: number;
+  cost_known: number;
+  day_change: number;
+  share_in_class?: number;
+  subs?: MixSlice[];
+};
+
 export type Costs = {
   yearly: number;
   weighted_expense_ratio: number | null;
@@ -273,6 +292,7 @@ export type Portfolio =
       /** Stocks (Indian and US) where the statement gives a buy cost. */
       equity_gain: { invested: number; invested_value: number; gain: number; cost_known_for: number };
       allocation: { key: string; label: string; value: number; share: number }[];
+      breakdown?: MixSlice[];
       accounts: { label: string; kind: string; value: number; count: number; statement?: number | null }[];
       history: { month: string; value: number }[];
       movers: { id: string; name: string; kind: "mf" | "stock" | "us" | "crypto"; day_change: number; value: number }[];
