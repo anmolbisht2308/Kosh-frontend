@@ -53,7 +53,7 @@ const SOURCES = [
     title: "Crypto wallets (watch-only)",
     steps: [
       <>
-        <b className="font-semibold text-ink">MetaMask:</b> press Connect MetaMask below, or copy the 0x… address shown under your account name. Kosh checks Ethereum, Polygon, BNB Chain, Arbitrum, Base and Optimism.
+        <b className="font-semibold text-ink">MetaMask:</b> press Connect MetaMask below, or copy the 0x… address shown under your account name. Kosh checks Ethereum, Linea, Polygon, BNB Chain, Arbitrum, Base, Optimism and Avalanche.
       </>,
       <>
         <b className="font-semibold text-ink">Bitcoin or Solana (Phantom and others):</b> copy your wallet&apos;s receiving address and paste it below.
