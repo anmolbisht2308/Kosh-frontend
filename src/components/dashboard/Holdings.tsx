@@ -332,7 +332,8 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[
     const day = rows.reduce((a, r) => a + (r.day ?? 0), 0);
     const cost = rows.reduce((a, r) => a + (r.gain != null && r.cost ? r.cost : 0), 0);
     const gain = rows.reduce((a, r) => a + (r.gain ?? 0), 0);
-    return { value, day, dayPct: dayPct(value, day), cost, gain, gainPct: cost ? gain / cost : null, anyGain: rows.some((r) => r.gain != null) };
+    const costed = rows.filter((r) => r.gain != null && r.cost).length;
+    return { value, day, dayPct: dayPct(value, day), cost, costed, gain, gainPct: cost ? gain / cost : null, anyGain: rows.some((r) => r.gain != null) };
   }, [rows]);
 
   const filtered = !!(acct || plan || needle);
@@ -543,6 +544,9 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[
                       </span>
                       <span className="shrink-0 text-right">
                         <span className="num block font-semibold text-ink">{inr(r.value)}</span>
+                        {r.cost != null && r.cost > 0 && (
+                          <span className="num mt-0.5 block text-xs text-ink-3">Invested {inr(r.cost)}</span>
+                        )}
                         {r.day != null && (
                           <span className={`num mt-0.5 block text-xs font-medium ${tone(r.day)}`}>
                             {signedInr(Math.round(r.day))} · {pct(r.dayPct, 2)}
@@ -564,6 +568,12 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[
                   </span>
                   <span className="text-right">
                     <span className="num total-rule block font-display text-lg font-bold text-ink">{inr(tot.value)}</span>
+                    {tot.costed > 0 && (
+                      <span className="num block text-xs text-ink-3">
+                        Invested {inr(tot.cost)}
+                        {tot.costed < rows.length && ` in ${tot.costed} of ${rows.length}`}
+                      </span>
+                    )}
                     <span className={`num block text-xs font-medium ${tone(tot.day)}`}>
                       {signedInr(Math.round(tot.day))} · {pct(tot.dayPct, 2)} today
                     </span>
@@ -588,6 +598,11 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[
                       <th key="p" scope="col" className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 hidden px-3 text-right font-semibold lg:table-cell">
                         Price
                       </th>,
+                      showGainCol && (
+                        <th key="i" scope="col" className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 px-3 text-right font-semibold">
+                          Invested
+                        </th>
+                      ),
                       <th key="v" scope="col" aria-sort={ariaSort("value")} className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 px-3 text-right">
                         {sortHeader("value", "Value")}
                       </th>,
@@ -619,6 +634,11 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[
                         <span className="block text-ink">{priceText(r.h)}</span>
                         {r.h.price_date && <span className="block text-xs text-ink-3">{dateIN(r.h.price_date).replace(/ \d{4}$/, "")}</span>}
                       </td>
+                      {showGainCol && (
+                        <td className="num whitespace-nowrap border-t border-rule px-3 py-3 text-right text-ink-2 group-hover:bg-sunk/60">
+                          {r.cost != null && r.cost > 0 ? inr(r.cost) : <NoCost />}
+                        </td>
+                      )}
                       <td className="num whitespace-nowrap border-t border-rule px-3 py-3 text-right font-semibold text-ink group-hover:bg-sunk/60">{inr(r.value)}</td>
                       <td className={`whitespace-nowrap border-t border-rule px-3 py-3 text-right group-hover:bg-sunk/60 ${showGainCol ? "" : "pr-5"}`}>
                         <Change value={r.day == null ? null : Math.round(r.day)} ratio={r.dayPct} />
@@ -650,6 +670,22 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[
                     </th>
                     <td className="hidden border-t border-rule-strong lg:table-cell" />
                     <td className="hidden border-t border-rule-strong lg:table-cell" />
+                    {showGainCol && (
+                      <td className="num whitespace-nowrap border-t border-rule-strong px-3 py-3.5 text-right">
+                        {tot.costed ? (
+                          <>
+                            <span className="block font-semibold text-ink-2">{inr(tot.cost)}</span>
+                            {tot.costed < rows.length && (
+                              <span className="block text-[11px] text-ink-3" title="Only holdings whose cost is on your statement are added up">
+                                {tot.costed} of {rows.length} known
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <NoCost />
+                        )}
+                      </td>
+                    )}
                     <td className="num whitespace-nowrap border-t border-rule-strong px-3 py-3.5 text-right">
                       <span className="total-rule font-display text-base font-bold text-ink">{inr(tot.value)}</span>
                     </td>
