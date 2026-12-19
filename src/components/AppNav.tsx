@@ -10,6 +10,7 @@ export const SECTIONS = [
   { href: "/app/exposure", label: "Exposure" },
   { href: "/app/fees", label: "Fees" },
   { href: "/app/insights", label: "Insights" },
+  { href: "/app/ask", label: "Ask" },
 ] as const;
 
 export function AppNav() {
