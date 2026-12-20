@@ -23,6 +23,8 @@ type Msg = {
   sources?: AskSource[];
   model?: string;
   error?: string;
+  scope?: { label: string; holdings: number; carried: boolean };
+  unverified?: string[];
 };
 
 const KEEP = 40;
@@ -53,6 +55,8 @@ function suggestionsFor(d: Full): string[] {
   const top = all[0]?.name;
   const regular = d.holdings.mf.some((m) => m.plan === "regular");
   const out = ["How is my money split, and is that balanced?", "Which holdings are losing money, and by how much?"];
+  const demat = d.accounts.filter((a) => a.kind === "demat" && a.count >= 3);
+  if (demat.length > 1) out.unshift(`How good is the mix of stocks in my ${demat[0].label.replace(/\s*•+\s*\d+$/, "")} account?`);
   if (top && d.total && all[0].value / d.total > 0.12) out.push(`Is ${top} too big a part of my portfolio?`);
   if (regular) out.push("What would switching my Regular plans to Direct save, and what does it cost?");
   else out.push("How much do I pay in fund fees each year?");
@@ -134,6 +138,15 @@ function Ask({ d }: { d: Full }) {
           switch (ev.type) {
             case "sources":
               patch(a.id, (m) => ({ ...m, sources: ev.items }));
+              break;
+            case "scope":
+              patch(a.id, (m) => ({ ...m, scope: { label: ev.label, holdings: ev.holdings, carried: ev.carried }, activity: `Looking at ${ev.label}` }));
+              break;
+            case "wait":
+              patch(a.id, (m) => ({ ...m, activity: `The free model is busy, waiting ${Math.ceil(ev.seconds)}s for it`, state: m.text ? m.state : "thinking" }));
+              break;
+            case "check":
+              patch(a.id, (m) => ({ ...m, unverified: ev.unverified }));
               break;
             case "round":
               roundStart = text.length;
@@ -258,6 +271,13 @@ function Ask({ d }: { d: Full }) {
               </li>
             ) : (
               <li key={m.id} className="border-l-2 border-haldi/70 pl-4 sm:pl-5" aria-busy={m.state === "thinking" || m.state === "streaming"}>
+                {m.scope && (
+                  <p className="mb-2">
+                    <span className="badge">
+                      {m.scope.carried ? "Still looking at" : "Looking at"} {m.scope.label} · {m.scope.holdings} holding{m.scope.holdings === 1 ? "" : "s"}
+                    </span>
+                  </p>
+                )}
                 {m.activity && (
                   <p className="mb-2 flex items-center gap-2 text-sm text-ink-3">
                     <span className="pulse-dot size-2 rounded-full bg-haldi" aria-hidden />
@@ -275,6 +295,11 @@ function Ask({ d }: { d: Full }) {
                   </div>
                 )}
                 {m.state === "stopped" && <p className="mt-1 text-xs text-ink-3">Stopped.</p>}
+                {m.state === "done" && m.unverified?.length ? (
+                  <p className="mt-3 rounded-md bg-haldi-soft px-3 py-2 text-xs text-haldi-ink">
+                    Kosh couldn&apos;t trace {m.unverified.length === 1 ? "this figure" : "these figures"} to your data: <span className="num">{m.unverified.join(", ")}</span>. Treat {m.unverified.length === 1 ? "it" : "them"} with care.
+                  </p>
+                ) : null}
                 {m.state === "done" && (m.sources?.length || m.tools?.length) ? <Provenance m={m} /> : null}
               </li>
             ),

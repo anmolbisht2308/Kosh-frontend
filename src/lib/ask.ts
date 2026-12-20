@@ -13,7 +13,10 @@ export type AskEvent =
   | { type: "reset" }
   | { type: "done"; model: string }
   | { type: "error"; message: string }
-  | { type: "usage"; used: number; limit: number };
+  | { type: "usage"; used: number; limit: number }
+  | { type: "scope"; label: string; holdings: number; carried: boolean }
+  | { type: "wait"; seconds: number }
+  | { type: "check"; unverified: string[] };
 export type Turn = { role: "user" | "assistant"; content: string };
 
 export const askStatus = () => api<AskStatus>("/api/ask/status");
