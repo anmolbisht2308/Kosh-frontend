@@ -63,7 +63,7 @@ const SOURCES = [
   },
 ] as const;
 
-const ACCEPT = ".xlsx,.csv,.pdf,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const ACCEPT = ".xlsx,.xls,.csv,.pdf,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel";
 const MAX = 10 * 1024 * 1024;
 
 type Item = { key: string; file: File; password: string; state: "ready" | "reading" | "done" | "error"; error?: string; account?: Account; replaced?: boolean };
@@ -86,7 +86,7 @@ export function Upload() {
     const next: Item[] = [];
     const problems: string[] = [];
     for (const f of Array.from(files)) {
-      if (!/\.(xlsx|csv|pdf)$/i.test(f.name)) problems.push(`${f.name}: choose an Excel (.xlsx), CSV or PDF file`);
+      if (!/\.(xlsx|xls|csv|pdf)$/i.test(f.name)) problems.push(`${f.name}: choose an Excel (.xlsx or .xls), CSV or PDF file`);
       else if (f.size > MAX) problems.push(`${f.name}: over 10 MB`);
       else next.push({ key: `${f.name}-${f.size}-${f.lastModified}`, file: f, password: "", state: "ready" });
     }
@@ -206,7 +206,7 @@ export function Upload() {
                 <label htmlFor="statement-files" className="btn-ghost mt-2 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
                   Choose files
                 </label>
-                <p className="hint mt-3">Excel (.xlsx), CSV or PDF · several at once · up to 10 MB each</p>
+                <p className="hint mt-3">Excel (.xlsx or .xls), CSV or PDF · several at once · up to 10 MB each</p>
               </div>
             </div>
 
