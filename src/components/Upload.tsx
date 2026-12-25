@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
-import { api, ApiError, type Account } from "@/lib/api";
+import { api, ApiError, getToken, type Account } from "@/lib/api";
 import { dateIN, inr } from "@/lib/format";
 import { invalidatePortfolio } from "@/lib/usePortfolio";
 import { toast } from "./ui/Toast";
@@ -109,13 +109,18 @@ export function Upload() {
     setBusy(true);
     setErr(null);
     let ok = 0;
+    const token = getToken(); // every file goes to the account that started the batch, even if you log out midway
     for (const it of todo) {
+      if (getToken() !== token) {
+        update(it.key, { state: "error", error: "Not uploaded: you logged out" });
+        continue;
+      }
       update(it.key, { state: "reading", error: undefined });
       const form = new FormData();
       form.append("file", it.file);
       form.append("password", it.password);
       try {
-        const r = await api<Result>("/api/statements", { form });
+        const r = await api<Result>("/api/statements", { form, token });
         update(it.key, { state: "done", account: r.account, replaced: r.replaced });
         ok++;
       } catch (x) {
@@ -299,6 +304,11 @@ function WalletForm() {
     setErr(null);
     setBusy(true);
     try {
+      // Ask MetaMask to show its account picker every time. eth_requestAccounts alone quietly returns
+      // accounts this site was granted before, which on a shared browser may be someone else's.
+      await eth.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] }).catch((x: { code?: number }) => {
+        if (x?.code === 4001) throw x;
+      });
       const accounts = ((await eth.request({ method: "eth_requestAccounts" })) as string[]) ?? [];
       if (!accounts.length) throw new Error("MetaMask didn't share an address");
       let ok = 0;

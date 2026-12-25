@@ -1,5 +1,6 @@
 "use client";
 
+import { saveBlob } from "@/lib/api";
 import { useState } from "react";
 import { toast } from "./ui/Toast";
 
@@ -16,14 +17,10 @@ export function RecoveryCode({ code, onDone, doneLabel = "Continue" }: { code: s
   };
   const download = () => {
     const blob = new Blob([`Kosh recovery code\n\n${code}\n\nUse this with your email to set a new password if you forget it.\nKeep it somewhere safe. Anyone with it and your email can get into your Kosh account.\n`], { type: "text/plain" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "kosh-recovery-code.txt";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveBlob(blob, "kosh-recovery-code.txt");
   };
   return (
-    <div className="rise">
+    <div className="rise" data-shown-once>
       <p className="eyebrow">One more step</p>
       <h1 className="page-title mt-2">Save your recovery code</h1>
       <p className="mt-2 text-ink-2">If you ever forget your password, this code and your email get you back in. We can&apos;t show it again.</p>

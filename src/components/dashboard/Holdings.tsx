@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { API_URL, getToken, type Bond, type Crypto, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
+import { downloadFile, type Bond, type Crypto, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
 import { dateIN, inr, inrShort, pct, signedInr, tidyName, tone, units } from "@/lib/format";
 import { usePortfolio } from "@/lib/usePortfolio";
 import { HoldingDetail, PlanStamp, dayPct, fundCategory, isEtf, lotQty, qtyOf, shortAccount, usd, type FeeRow, type Holding } from "../HoldingDetail";
@@ -88,13 +88,7 @@ const SORTERS: Record<Sort, (a: Row, b: Row) => number> = {
 
 async function exportCsv() {
   try {
-    const res = await fetch(`${API_URL}/api/portfolio/export.csv`, { headers: { authorization: `Bearer ${getToken()}` } });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Nothing to export yet");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(await res.blob());
-    a.download = "kosh-portfolio.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    await downloadFile("/api/portfolio/export.csv", "kosh-portfolio.csv");
   } catch (e) {
     toast.error(e);
   }

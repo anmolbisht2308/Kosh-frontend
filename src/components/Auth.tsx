@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, cachedUser, cacheUser, getToken, SESSION_ENDED, setToken, type User } from "@/lib/api";
 import { toast } from "@/components/ui/Toast";
+import { invalidatePortfolio } from "@/lib/usePortfolio";
 
 type Ctx = {
   user: User | null;
@@ -42,18 +43,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const ended = () => {
-      if (!getToken()) return;
+    const ended = (e: Event) => {
+      const refused = (e as CustomEvent<string>).detail;
+      // only the session that was refused ends: a slow reply for an older token is ignored
+      if (!getToken() || (refused && refused !== getToken())) return;
       setToken(null);
       setLeavingTo("/login");
       setUser(null);
       toast.info("Your session has ended. Please log in again.");
     };
     window.addEventListener(SESSION_ENDED, ended);
-    return () => window.removeEventListener(SESSION_ENDED, ended);
+    // Another tab logged in, out, or as someone else: start this tab over on the new session
+    // instead of showing one account's screens with another account's token.
+    let seen = getToken();
+    const otherTab = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== "kosh.token") return;
+      const now = getToken();
+      if (now === seen) return;
+      seen = now;
+      // A recovery code is on screen and is shown only once: don't wipe it. Say what happened instead.
+      if (document.querySelector("[data-shown-once]")) {
+        toast.info("You logged in or out in another tab. Save this code, then reload this page.");
+        return;
+      }
+      window.location.reload();
+    };
+    window.addEventListener("storage", otherTab);
+    return () => {
+      window.removeEventListener(SESSION_ENDED, ended);
+      window.removeEventListener("storage", otherTab);
+    };
   }, []);
 
   const signIn = useCallback((token: string, u: User) => {
+    invalidatePortfolio(); // never carry the previous account's numbers into this one
     setToken(token);
     cacheUser(u);
     setLeavingTo(null);
@@ -61,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const logout = useCallback((next?: string) => {
     setToken(null);
+    invalidatePortfolio();
     setLeavingTo(next ?? null);
     setUser(null);
   }, []);

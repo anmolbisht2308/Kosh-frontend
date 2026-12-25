@@ -17,14 +17,22 @@ export const getToken = () => {
     return null;
   }
 };
+/** Fired whenever the signed-in session changes (log in, sign up, log out, new token). Anything cached
+    for the previous session must be dropped, so one account never sees another's data. */
+export const AUTH_CHANGED = "kosh:auth-changed";
+
 export const setToken = (t: string | null) => {
+  const before = getToken();
   try {
     if (t) localStorage.setItem(TOKEN_KEY, t);
     else {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem("kosh.user");
+      // Ask chats name holdings and amounts: don't leave them on a shared computer after logging out
+      for (const k of Object.keys(localStorage)) if (k.startsWith("kosh.ask.")) localStorage.removeItem(k);
     }
   } catch {}
+  if (before !== t && typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_CHANGED));
 };
 
 const USER_KEY = "kosh.user";
@@ -44,15 +52,20 @@ export const cacheUser = (u: User | null) => {
   } catch {}
 };
 
-/** Fired when the API says the session is no longer valid (logged out elsewhere, password changed). */
+/** Fired when the API says the session is no longer valid (logged out elsewhere, password changed).
+    `detail` is the token that was refused, so a slow reply for an old session can't end a newer one. */
 export const SESSION_ENDED = "kosh:session-ended";
+export const sessionEnded = (token: string) => {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SESSION_ENDED, { detail: token }));
+};
 
-type Opts = { method?: string; body?: unknown; form?: FormData; auth?: boolean };
+/** `token` pins a call to the session it started in (a batch of uploads must not switch accounts midway). */
+type Opts = { method?: string; body?: unknown; form?: FormData; auth?: boolean; token?: string | null };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (!opts.form) headers["content-type"] = "application/json";
-  const token = opts.auth === false ? null : getToken();
+  const token = opts.auth === false ? null : opts.token !== undefined ? opts.token : getToken();
   if (token) headers.authorization = `Bearer ${token}`;
   let res: Response;
   try {
@@ -66,10 +79,33 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && token && typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_ENDED));
+    if (res.status === 401 && token) sessionEnded(token);
     throw new ApiError(res.status, data.error ?? "Something went wrong. Please try again.");
   }
   return data as T;
+}
+
+/** Download a private file (the CSV export) with this session's login. */
+export async function downloadFile(path: string, filename: string) {
+  const token = getToken();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} }).catch(() => {
+    throw new ApiError(0, "Can't reach Kosh right now. Check your internet and try again.");
+  });
+  if (!res.ok) {
+    if (res.status === 401 && token) sessionEnded(token);
+    throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "Nothing to export yet");
+  }
+  saveBlob(await res.blob(), filename);
+}
+
+/** Hand a blob to the browser as a download. The URL is freed a moment later, not straight away,
+    because some browsers cancel a download whose URL is revoked during the click. */
+export function saveBlob(blob: Blob, filename: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
 }
 
 /* ---------- types mirrored from the API ---------- */

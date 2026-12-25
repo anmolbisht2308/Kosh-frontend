@@ -9,8 +9,9 @@ export const inrShort = (n: number | null | undefined) => {
   if (n == null) return "—";
   const a = Math.abs(n);
   const sign = n < 0 ? "−" : "";
-  if (a >= 1e7) return `${sign}₹${(a / 1e7).toFixed(a >= 1e9 ? 0 : 2)} Cr`;
-  if (a >= 1e5) return `${sign}₹${(a / 1e5).toFixed(a >= 1e7 ? 0 : 2)} L`;
+  // 99,99,999 rounds to 100.00 L, which reads wrong: anything that rounds to 100 L is shown in crore
+  if (a >= 1e7 || Math.round(a / 1e3) >= 1e4) return `${sign}₹${(a / 1e7).toFixed(a >= 1e9 ? 0 : 2)} Cr`;
+  if (a >= 1e5) return `${sign}₹${(a / 1e5).toFixed(2)} L`;
   return inr(n);
 };
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { api, API_URL, ApiError, getToken, setToken, type Account } from "@/lib/api";
+import { api, ApiError, downloadFile, setToken, type Account } from "@/lib/api";
 import { dateIN, inr, tidyName } from "@/lib/format";
 import { invalidatePortfolio, loadPortfolio, usePortfolio } from "@/lib/usePortfolio";
 import { useAuth } from "./Auth";
@@ -100,13 +100,7 @@ export function Settings() {
 
   const exportCsv = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/portfolio/export.csv`, { headers: { authorization: `Bearer ${getToken()}` } });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Nothing to export yet");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(await res.blob());
-      a.download = "kosh-portfolio.csv";
-      a.click();
-      URL.revokeObjectURL(a.href);
+      await downloadFile("/api/portfolio/export.csv", "kosh-portfolio.csv");
     } catch (e) {
       toast.error(e);
     }

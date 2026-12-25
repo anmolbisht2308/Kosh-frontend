@@ -1,4 +1,4 @@
-import { API_URL, ApiError, getToken, SESSION_ENDED, api } from "./api";
+import { API_URL, ApiError, getToken, sessionEnded, api } from "./api";
 
 /* The portfolio assistant: a status call, and one streamed answer per question (server-sent events over a
    POST, read with fetch so the request can carry the bearer token and be cancelled). */
@@ -37,7 +37,7 @@ export async function askStream(question: string, history: Turn[], onEvent: (e: 
   }
   if (!res.ok || !res.body) {
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401 && token) window.dispatchEvent(new Event(SESSION_ENDED));
+    if (res.status === 401 && token) sessionEnded(token);
     throw new ApiError(res.status, data.error ?? "Something went wrong. Please try again.");
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();

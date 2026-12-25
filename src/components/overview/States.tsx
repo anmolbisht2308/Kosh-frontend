@@ -111,8 +111,11 @@ export function DemoBanner({ d }: { d: Full }) {
   const remove = async () => {
     setBusy(true);
     try {
-      for (const s of d.uploads) await api(`/api/statements/${encodeURIComponent(s.id)}`, { method: "DELETE" });
-      invalidatePortfolio();
+      try {
+        for (const s of d.uploads) await api(`/api/statements/${encodeURIComponent(s.id)}`, { method: "DELETE" });
+      } finally {
+        invalidatePortfolio(); // even if one removal failed, show what's really left
+      }
       toast.info("Sample removed");
       await loadPortfolio(true);
     } catch (e) {
