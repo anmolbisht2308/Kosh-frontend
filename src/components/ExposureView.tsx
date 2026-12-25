@@ -82,7 +82,7 @@ function Method({ x }: { x: Exposure }) {
             <span aria-hidden className="h-2 w-2 rounded-[2px] bg-ink" /> Exact
           </dt>
           <dd className="text-ink-2">
-            <b className="num text-ink">{exactPct}%</b> · your stocks
+            <b className="num text-ink">{exactPct}%</b> · shares you hold
           </dd>
         </div>
         <div>
@@ -109,7 +109,7 @@ function Method({ x }: { x: Exposure }) {
             </li>
           ))}
           <li className="relative pl-3.5 before:absolute before:left-0 before:top-[0.6em] before:h-1 before:w-1 before:rounded-full before:bg-ink-3">
-            Funds that invest abroad count as international. Debt, gold and hybrid funds aren&apos;t equity, so they&apos;re left out.
+            US stocks you hold and funds that invest abroad count as international. Debt, gold and hybrid funds aren&apos;t equity, so they&apos;re left out.
           </li>
         </ul>
       </details>

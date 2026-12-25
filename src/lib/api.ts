@@ -253,16 +253,20 @@ export type Costs = {
 export type Exposure = {
   available: boolean;
   as_of?: string | null;
-  /** Share of Indian equity classified exactly (your direct stocks). The rest is estimated from fund categories. */
+  /** Share of all equity classified exactly (shares you hold directly, Indian and US). The rest is estimated from fund categories. */
   coverage: number;
   equity_value: number;
+  /** Indian equity only: what market cap and sectors are measured against. */
+  india_equity?: number;
+  /** US shares held directly, in rupees (counted as international). */
+  us_value?: number;
   /** Your biggest direct stock exposures (summed across accounts). */
-  companies: { name: string; isin?: string | null; symbol?: string | null; value: number; share: number; direct: number; via_funds: number; funds: { name: string; value: number }[]; sector?: string | null; cap?: "large" | "mid" | "small" | null }[];
+  companies: { name: string; isin?: string | null; symbol?: string | null; value: number; share: number; direct: number; via_funds: number; funds: { name: string; value: number }[]; sector?: string | null; cap?: "large" | "mid" | "small" | null; abroad?: boolean }[];
   /** Direct stocks only (exact). */
   sectors: { name: string; value: number; share: number }[];
   /** Indian equity: stocks exact + equity funds estimated. */
   market_cap: { key: "large" | "mid" | "small" | "other"; label: string; value: number; share: number }[];
-  geography: { key: "india" | "international"; label: string; value: number; share: number }[];
+  geography: { key: "india" | "international"; label: string; value: number; share: number; parts?: { key: "us_stocks" | "funds"; label: string; value: number; count: number }[] }[];
   /** Funds in the same SEBI category (they tend to own the same companies). */
   overlap: { category: string; funds: string[]; value: number }[];
   fund_categories: { name: string; value: number; count: number }[];

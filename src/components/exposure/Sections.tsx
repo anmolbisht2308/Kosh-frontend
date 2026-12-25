@@ -107,11 +107,24 @@ export function Geography({ x }: { x: Exposure }) {
       <div className="mt-4">
         <StackBar parts={parts} height={14} />
       </div>
-      <p className="mt-3 text-sm text-ink-2">
-        {intl && intl.value > 0
-          ? "Your international part comes from funds that invest in companies listed abroad."
-          : "All of your equity is in companies listed in India."}
-      </p>
+      {intl && intl.value > 0 ? (
+        intl.parts && intl.parts.length > 0 ? (
+          <ul className="mt-3 space-y-1 text-sm text-ink-2">
+            {intl.parts.map((p) => (
+              <li key={p.key} className="flex justify-between gap-4">
+                <span>
+                  {p.key === "us_stocks" ? `${plural(p.count, "US stock")} you hold` : `${plural(p.count, "fund")} that invest abroad`}
+                </span>
+                <span className="num text-ink">{inr(p.value)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-ink-2">Your international part comes from funds that invest in companies listed abroad.</p>
+        )
+      ) : (
+        <p className="mt-3 text-sm text-ink-2">All of your equity is in companies listed in India.</p>
+      )}
     </section>
   );
 }
@@ -120,7 +133,8 @@ export function Geography({ x }: { x: Exposure }) {
 
 export function DirectStocks({ x, d }: { x: Exposure; d: Full }) {
   const stocksTotal = d.stocks.value > 0 ? d.stocks.value : x.sectors.reduce((t, s) => t + s.value, 0);
-  const direct = x.companies.filter((c) => c.direct > 0).sort((a, b) => b.direct - a.direct);
+  // concentration and sectors here are about Indian shares; US shares count under international
+  const direct = x.companies.filter((c) => c.direct > 0 && !c.abroad).sort((a, b) => b.direct - a.direct);
   if (!(stocksTotal > 0) || (!x.sectors.length && !direct.length))
     return (
       <section aria-labelledby="direct-h" className="border-t border-rule pt-8">
@@ -142,7 +156,7 @@ export function DirectStocks({ x, d }: { x: Exposure; d: Full }) {
 
   return (
     <section aria-labelledby="direct-h" className="space-y-8">
-      <Head id="direct-h" eyebrow="Exact" title="Stocks you hold directly" sub={`${inr(stocksTotal)} across ${plural(count, "stock")}, from your demat statements`} />
+      <Head id="direct-h" eyebrow="Exact" title="Stocks you hold directly" sub={`${inr(stocksTotal)} across ${plural(count, "Indian stock")}, from your demat statements${x.us_value ? `. Your US stocks (${inrShort(x.us_value)}) are in the biggest exposures and count as international.` : ""}`} />
 
       <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-rule bg-rule sm:grid-cols-3">
         {n > 0 && <Fact i={0} label={n === 1 ? "Your biggest stock" : `Top ${n} stocks`} value={<CountShare value={Math.min(1, topShare)} />} note="of your direct stocks" />}
@@ -228,10 +242,11 @@ function Companies({ x }: { x: Exposure }) {
                     {CAP_SHORT[c.cap]}
                   </span>
                 )}
+                {c.abroad && <span className="stamp border-rule-strong text-ink-2">US</span>}
                 {c.share > 0.1 && <span className="stamp border-haldi-ink text-haldi-ink">Over 10%</span>}
               </span>
               <span className="mt-0.5 block text-xs text-ink-3">
-                {c.sector || "Sector not classified"}
+                {c.abroad ? "Listed in the US" : c.sector || "Sector not classified"}
                 {c.via_funds > 0 && (
                   <>
                     {" · "}
