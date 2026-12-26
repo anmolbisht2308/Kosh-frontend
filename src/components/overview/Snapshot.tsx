@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { inr, inrShort, pct, share, signedInr } from "@/lib/format";
 import type { Full } from "./kit";
 
-/* Four ledger columns under the total: funds, stocks, fees, exposure. One ruled strip, not four cards. */
+/* Ledger columns under the total: funds, stocks, fixed deposits (when there are any), fees, exposure.
+   One ruled strip, not separate cards. */
 
-function Cell({ href, label, value, children, i }: { href?: string; label: string; value: ReactNode; children?: ReactNode; i: number }) {
+function Cell({ href, label, value, children, i, className = "" }: { href?: string; label: string; value: ReactNode; children?: ReactNode; i: number; className?: string }) {
   const body = (
     <>
       <span className="flex items-center justify-between gap-2">
@@ -20,7 +21,7 @@ function Cell({ href, label, value, children, i }: { href?: string; label: strin
       <span className="mt-1.5 block space-y-0.5 text-[0.8125rem] leading-snug text-ink-2">{children}</span>
     </>
   );
-  const cls = "rise group block h-full bg-card p-4 sm:p-5";
+  const cls = `rise group block h-full bg-card p-4 sm:p-5 ${className}`;
   const style = { ["--d" as string]: `${0.08 + i * 0.05}s` };
   return href ? (
     <Link href={href} className={`${cls} hover:bg-sunk/60`} style={style}>
@@ -46,9 +47,11 @@ export function Snapshot({ d }: { d: Full }) {
   const top = ex?.companies[0];
   const large = ex?.market_cap.find((m) => m.key === "large");
   const intl = ex?.geography.find((g) => g.key === "international");
+  const fd = d.fd && d.fd.count > 0 ? d.fd : null;
+  const n = fd ? 5 : 4;
   return (
     <section aria-label="Snapshot" className="overflow-hidden rounded-lg border border-rule">
-      <div className="grid grid-cols-1 gap-px bg-rule xs:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid grid-cols-1 gap-px bg-rule xs:grid-cols-2 ${fd ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <Cell i={0} href="/app/holdings" label="Funds" value={inrShort(d.mf.value)}>
           <span className="block">
             {d.mf.count} fund{d.mf.count === 1 ? "" : "s"} &amp; ETFs
@@ -89,8 +92,20 @@ export function Snapshot({ d }: { d: Full }) {
             <span className="block text-xs text-ink-3">Add a holdings statement from your broker to see your shares</span>
           )}
         </Cell>
+        {fd && (
+          <Cell i={2} href="/app/holdings#fd" label="Fixed deposits" value={inrShort(fd.value)}>
+            <span className="block">
+              {fd.count} deposit{fd.count === 1 ? "" : "s"} · <span className="num">{inrShort(fd.maturity_value)}</span> at maturity
+            </span>
+            {fd.value > fd.invested && (
+              <span className="num block font-semibold text-gain">
+                +{inr(Math.round(fd.value - fd.invested))} <span className="font-normal text-ink-3">interest so far</span>
+              </span>
+            )}
+          </Cell>
+        )}
         <Cell
-          i={2}
+          i={n - 2}
           href="/app/fees"
           label="Fees"
           value={
@@ -113,7 +128,7 @@ export function Snapshot({ d }: { d: Full }) {
           )}
         </Cell>
         {ex ? (
-          <Cell i={3} href="/app/exposure" label="Exposure" value={
+          <Cell i={n - 1} className={n === 5 ? "xs:col-span-2 lg:col-span-1" : ""} href="/app/exposure" label="Exposure" value={
               <>
                 {share(large?.share ?? 0)}
                 <span className="font-sans text-sm font-medium text-ink-3"> large cap</span>
@@ -130,7 +145,7 @@ export function Snapshot({ d }: { d: Full }) {
             )}
           </Cell>
         ) : (
-          <Cell i={3} label="Exposure" value={<span className="text-ink-3">Coming soon</span>}>
+          <Cell i={n - 1} className={n === 5 ? "xs:col-span-2 lg:col-span-1" : ""} label="Exposure" value={<span className="text-ink-3">Coming soon</span>}>
             <span className="block text-xs text-ink-3">Large, mid and small cap; India and abroad; sectors of your shares</span>
           </Cell>
         )}

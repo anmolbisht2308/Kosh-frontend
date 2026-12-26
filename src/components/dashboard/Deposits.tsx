@@ -21,6 +21,7 @@ export function Deposits({ fds, isDemo }: { fds: Deposit[]; isDemo: boolean }) {
   useEffect(() => {
     const open = () => setEditing("new");
     window.addEventListener(ADD_FD_EVENT, open);
+    if (window.location.hash === "#fd") requestAnimationFrame(() => document.getElementById("fd")?.scrollIntoView({ block: "start" }));
     return () => window.removeEventListener(ADD_FD_EVENT, open);
   }, []);
   const total = fds.reduce((a, d) => a + d.value, 0);
@@ -41,7 +42,7 @@ export function Deposits({ fds, isDemo }: { fds: Deposit[]; isDemo: boolean }) {
   };
 
   return (
-    <section className="mt-10" aria-labelledby="fd-h">
+    <section id="fd" className="mt-10 scroll-mt-24" aria-labelledby="fd-h">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="fd-h" className="section-title">
