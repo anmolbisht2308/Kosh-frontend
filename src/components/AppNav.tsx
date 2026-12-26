@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useFamily } from "@/lib/family";
 
 /* Sections of the signed-in app. A ledger has tabs down its edge; ours sit under the header. */
 export const SECTIONS = [
@@ -11,10 +12,12 @@ export const SECTIONS = [
   { href: "/app/fees", label: "Fees" },
   { href: "/app/insights", label: "Insights" },
   { href: "/app/ask", label: "Ask" },
+  { href: "/app/family", label: "Family" },
 ] as const;
 
 export function AppNav() {
   const path = usePathname();
+  const invites = useFamily().data?.incoming.length ?? 0;
   if (path.startsWith("/app/upload") || path.startsWith("/app/settings")) return null;
   return (
     <nav aria-label="Portfolio sections" className="sticky top-14 z-40 border-b border-rule bg-paper/95 backdrop-blur-md sm:top-16">
@@ -29,6 +32,11 @@ export function AppNav() {
               className={`relative flex h-11 shrink-0 items-center px-3 text-sm font-medium transition-colors ${active ? "text-ink" : "text-ink-3 hover:text-ink"}`}
             >
               {s.label}
+              {s.href === "/app/family" && invites > 0 && (
+                <span className="num ml-1.5 grid min-w-5 place-items-center rounded-full bg-haldi px-1 text-[11px] font-bold text-ink" aria-label={`${invites} invite${invites === 1 ? "" : "s"} waiting`}>
+                  {invites}
+                </span>
+              )}
               {active && <span className="absolute inset-x-3 -bottom-px h-[3px] rounded-t-full bg-haldi" />}
             </Link>
           );

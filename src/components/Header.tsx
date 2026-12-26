@@ -34,6 +34,9 @@ function AccountMenu() {
           <Link role="menuitem" href="/app/upload" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
             Add statements
           </Link>
+          <Link role="menuitem" href="/app/family" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
+            Family
+          </Link>
           <Link role="menuitem" href="/app/settings" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-sunk">
             Settings & privacy
           </Link>
