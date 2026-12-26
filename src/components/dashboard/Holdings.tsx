@@ -294,15 +294,24 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: 
   }, [all]);
   const hasRegular = mf.some((f) => f.plan === "regular");
 
+  // fixed deposits, bonds and NPS have their own sections below the table, but they're holdings too:
+  // the headline counts them, so it matches the net worth on the overview
+  const extras = useMemo(() => {
+    const fd = fds.reduce((a, f) => a + f.value, 0);
+    const other = bonds.reduce((a, b) => a + b.value, 0) + (nps?.value ?? 0);
+    return { fd, other, fdCost: fds.reduce((a, f) => a + f.cost, 0), fdGain: fds.reduce((a, f) => a + f.gain, 0) };
+  }, [fds, bonds, nps]);
   const grand = useMemo(() => {
-    const value = all.reduce((a, h) => a + h.value, 0);
+    const market = all.reduce((a, h) => a + h.value, 0);
+    const value = market + extras.fd + extras.other;
     const day = all.reduce((a, h) => a + (h.day_change ?? 0), 0);
-    const cost = all.reduce((a, h) => a + (h.gain != null && h.cost ? h.cost : 0), 0);
-    const gain = all.reduce((a, h) => a + (h.gain ?? 0), 0);
-    const costedFunds = all.filter((h) => h.gain != null).length;
+    const cost = all.reduce((a, h) => a + (h.gain != null && h.cost ? h.cost : 0), 0) + extras.fdCost;
+    const gain = all.reduce((a, h) => a + (h.gain ?? 0), 0) + extras.fdGain;
+    const costedFunds = all.filter((h) => h.gain != null).length + fds.length;
     const latest = all.map((h) => h.price_date ?? "").sort().pop() || null;
-    return { value, day, dayPct: dayPct(value, day), cost, gain, costedFunds, latest };
-  }, [all]);
+    return { market, value, day, dayPct: dayPct(value, day), cost, gain, costedFunds, latest };
+  }, [all, extras, fds.length]);
+  const holdingsCount = all.length + fds.length + bonds.length + (nps?.schemes.length ?? 0);
   const shown = useCountUp(grand.value);
 
   const acct = qs.acct && accounts.includes(qs.acct) ? qs.acct : null;
@@ -356,7 +365,7 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: 
         <div className="min-w-0">
           <h1 className="page-title">Holdings</h1>
           <p className="mt-1 text-sm text-ink-3">
-            {[counts.funds && `${counts.funds} fund${counts.funds > 1 ? "s" : ""}`, counts.etfs && `${counts.etfs} ETF${counts.etfs > 1 ? "s" : ""}`, counts.stocks && `${counts.stocks} stock${counts.stocks > 1 ? "s" : ""}`, counts.us && `${counts.us} US stock${counts.us > 1 ? "s" : ""}`, counts.crypto && `${counts.crypto} coin${counts.crypto > 1 ? "s" : ""}`, accounts.length > 1 && `${accounts.length} accounts`]
+            {[counts.funds && `${counts.funds} fund${counts.funds > 1 ? "s" : ""}`, counts.etfs && `${counts.etfs} ETF${counts.etfs > 1 ? "s" : ""}`, counts.stocks && `${counts.stocks} stock${counts.stocks > 1 ? "s" : ""}`, counts.us && `${counts.us} US stock${counts.us > 1 ? "s" : ""}`, counts.crypto && `${counts.crypto} coin${counts.crypto > 1 ? "s" : ""}`, fds.length > 0 && `${fds.length} FD${fds.length > 1 ? "s" : ""}`, bonds.length > 0 && `${bonds.length} bond${bonds.length > 1 ? "s" : ""}`, (nps?.schemes.length ?? 0) > 0 && "NPS", accounts.length > 1 && `${accounts.length} accounts`]
               .filter(Boolean)
               .join(" · ")}
             {isDemo && " · sample portfolio"}
@@ -380,13 +389,33 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: 
         </div>
       </div>
 
-      {all.length > 0 && (
+      {holdingsCount > 0 && (
         <dl className="rise mt-5 grid grid-cols-2 gap-y-4 border-y border-rule py-4 sm:grid-cols-[auto_auto_1fr] sm:gap-x-0" style={{ ["--d" as string]: "0.05s" }}>
           <div className="col-span-2 sm:col-span-1 sm:pr-8">
             <dt className="text-xs text-ink-3">Holdings value</dt>
             <dd className="num mt-0.5 font-display text-[2rem] font-bold leading-none text-ink sm:text-[2.5rem]" aria-label={inr(grand.value)}>
               {inr(Math.round(shown))}
             </dd>
+            {(extras.fd > 0 || extras.other > 0) && (
+              <p className="mt-1.5 text-xs text-ink-3">
+                {[
+                  all.length > 0 && `${inrShort(grand.market)} funds & stocks`,
+                  extras.fd > 0 && (
+                    <a key="fd" href="#fd" className="underline decoration-rule-strong underline-offset-2 hover:text-ink">
+                      {inrShort(extras.fd)} fixed deposits
+                    </a>
+                  ),
+                  extras.other > 0 && `${inrShort(extras.other)} bonds & NPS`,
+                ]
+                  .filter(Boolean)
+                  .map((x, i) => (
+                    <span key={i}>
+                      {i > 0 && " + "}
+                      {x}
+                    </span>
+                  ))}
+              </p>
+            )}
           </div>
           <div className="sm:border-l sm:border-rule sm:px-8">
             <dt className="text-xs text-ink-3">Today</dt>
@@ -404,7 +433,7 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: 
                   {signedInr(grand.gain)}
                   <span className="ml-1.5 text-sm font-medium">{grand.cost ? pct(grand.gain / grand.cost) : ""}</span>
                   <span className="block text-xs font-normal text-ink-3">
-                    on {inrShort(grand.cost)} invested in {grand.costedFunds} of {all.length} holdings with a known cost
+                    on {inrShort(grand.cost)} invested in {grand.costedFunds} of {holdingsCount} holdings with a known cost
                   </span>
                 </>
               ) : (

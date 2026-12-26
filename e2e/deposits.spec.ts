@@ -33,6 +33,8 @@ test("add, edit and remove a fixed deposit", async ({ page }) => {
   expect(p.data.total).toBeCloseTo(107186, -1); // matured: worth its maturity amount
 
   await page.goto("/app/holdings");
+  // the headline counts the deposit, so it matches the overview's net worth
+  await expect(page.getByLabel("₹1,07,186", { exact: true })).toBeVisible();
   const fd = page.getByRole("region", { name: "Fixed deposits" });
   await expect(fd.getByText("State Bank of India")).toBeVisible();
   await expect(fd.getByText("₹1,07,186").first()).toBeVisible();
