@@ -6,6 +6,7 @@ import { api, ApiError, getToken, type Account } from "@/lib/api";
 import { dateIN, inr } from "@/lib/format";
 import { invalidatePortfolio } from "@/lib/usePortfolio";
 import { toast } from "./ui/Toast";
+import { DepositForm } from "./DepositForm";
 
 
 /* Where each app keeps its holdings statement. Menus move around, so this says where to look, not every click. */
@@ -59,6 +60,18 @@ const SOURCES = [
         <b className="font-semibold text-ink">Bitcoin or Solana (Phantom and others):</b> copy your wallet&apos;s receiving address and paste it below.
       </>,
       <>Kosh only reads the public address. It never asks for your recovery phrase or private key, and can&apos;t move anything. Never type your recovery phrase anywhere.</>,
+    ],
+  },
+  {
+    id: "fd",
+    label: "Fixed deposits",
+    title: "Fixed deposits (bank or post office)",
+    steps: [
+      <>No statement lists FDs in a way Kosh can read, so you add each one by hand. It takes a few seconds.</>,
+      <>
+        Open your <b className="font-semibold text-ink">FD receipt or your bank app</b> (Deposits → Fixed deposits) and note the amount, interest rate, start date and maturity date.
+      </>,
+      <>Kosh works out what each deposit is worth today and at maturity, and counts it in your net worth.</>,
     ],
   },
 ] as const;
@@ -179,6 +192,19 @@ export function Upload() {
           {source === "crypto" ? (
             <Step n={2} title="Add your wallet" id="statement-pick" last>
               <WalletForm />
+            </Step>
+          ) : source === "fd" ? (
+            <Step n={2} title="Add a deposit" id="statement-pick" last>
+              <div className="panel p-4 sm:p-5">
+                <DepositForm />
+              </div>
+              <p className="mt-3 text-sm text-ink-2">
+                Added deposits are listed under{" "}
+                <Link href="/app/holdings" className="font-semibold text-ink underline decoration-rule-strong underline-offset-4">
+                  Holdings
+                </Link>
+                , where you can edit or remove them.
+              </p>
             </Step>
           ) : (
           <Step n={2} title="Add the files" id="statement-pick" last>
@@ -449,7 +475,7 @@ function FoxIcon() {
 export const countsText = (a: Pick<Account, "counts">) => {
   const c = a.counts ?? {};
   const n = (k: string, one: string, many = `${one}s`) => (c[k] ? `${c[k]} ${c[k] === 1 ? one : many}` : "");
-  return [n("stocks", "stock"), n("mf", "fund"), n("us", "US stock"), n("bonds", "bond"), n("crypto", "coin")].filter(Boolean).join(", ");
+  return [n("stocks", "stock"), n("mf", "fund"), n("us", "US stock"), n("bonds", "bond"), n("crypto", "coin"), n("fd", "deposit")].filter(Boolean).join(", ");
 };
 
 function FileRow({ it, busy, onPassword, onRemove }: { it: Item; busy: boolean; onPassword: (v: string) => void; onRemove: () => void }) {

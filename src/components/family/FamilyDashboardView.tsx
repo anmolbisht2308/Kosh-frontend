@@ -13,7 +13,7 @@ import { Avatar, FamilyTabs, MAIN } from "./parts";
    sits, and the biggest holdings with who holds them. Built only from accepted links; a member showing
    the sample portfolio is listed but never added to the totals. */
 
-const KIND: Record<string, string> = { mf: "Fund", stocks: "Stock", us: "US stock", crypto: "Crypto", bonds: "Bond", nps: "NPS" };
+const KIND: Record<string, string> = { mf: "Fund", stocks: "Stock", us: "US stock", crypto: "Crypto", bonds: "Bond", nps: "NPS", fd: "Fixed deposit" };
 
 export function FamilyDashboardView() {
   const { data, error, reload } = useFamilyDashboard();

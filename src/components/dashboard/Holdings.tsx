@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { downloadFile, type Bond, type Crypto, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
+import { downloadFile, type Bond, type Crypto, type Deposit, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
+import { Deposits } from "./Deposits";
 import { dateIN, inr, inrShort, pct, signedInr, tidyName, tone, units } from "@/lib/format";
 import { usePortfolio } from "@/lib/usePortfolio";
 import { HoldingDetail, PlanStamp, dayPct, fundCategory, isEtf, lotQty, qtyOf, shortAccount, usd, type FeeRow, type Holding } from "../HoldingDetail";
@@ -268,14 +269,15 @@ export function Holdings() {
   if (!data) return <HoldingsSkeleton />;
   const us = data.empty ? [] : (data.holdings.us ?? []);
   const coins = data.empty ? [] : (data.holdings.crypto ?? []);
+  const fds = data.empty ? [] : (data.holdings.fd ?? []);
   if (data.empty || data.holdings.mf.length + data.holdings.stocks.length + us.length + coins.length === 0) {
-    if (!data.empty && (data.holdings.bonds.length || data.holdings.nps)) return <Ledger mf={[]} stocks={[]} us={[]} coins={[]} bonds={data.holdings.bonds} nps={data.holdings.nps} isDemo={data.is_demo} />;
+    if (!data.empty && (data.holdings.bonds.length || data.holdings.nps || fds.length)) return <Ledger mf={[]} stocks={[]} us={[]} coins={[]} bonds={data.holdings.bonds} nps={data.holdings.nps} fds={fds} isDemo={data.is_demo} />;
     return <EmptyState />;
   }
-  return <Ledger mf={data.holdings.mf} stocks={data.holdings.stocks} us={us} coins={coins} bonds={data.holdings.bonds} nps={data.holdings.nps} fees={data.costs?.rows} isDemo={data.is_demo} />;
+  return <Ledger mf={data.holdings.mf} stocks={data.holdings.stocks} us={us} coins={coins} bonds={data.holdings.bonds} nps={data.holdings.nps} fds={fds} fees={data.costs?.rows} isDemo={data.is_demo} />;
 }
 
-function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; coins: Crypto[]; bonds: Bond[]; nps: Nps; fees?: FeeRow[]; isDemo: boolean }) {
+function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; coins: Crypto[]; bonds: Bond[]; nps: Nps; fds: Deposit[]; fees?: FeeRow[]; isDemo: boolean }) {
   const qs = useQueryState();
   const [open, setOpen] = useState<Holding | null>(null);
   const all: Holding[] = useMemo(() => [...mf, ...stocks, ...us, ...coins], [mf, stocks, us, coins]);
@@ -702,6 +704,8 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fees, isDemo }: { mf: Fund[
           )}
         </section>
       )}
+
+      <Deposits fds={fds} isDemo={isDemo} />
 
       {(bonds.length > 0 || (nps && nps.schemes.length > 0)) && (
         <section className="mt-10" aria-labelledby="other-h">

@@ -195,7 +195,7 @@ export type Account = {
   id: string;
   label: string;
   broker?: string | null;
-  kind: "demat" | "mf" | "us" | "mixed" | "crypto";
+  kind: "demat" | "mf" | "us" | "mixed" | "crypto" | "fd";
   /** Crypto wallets: the public address and which networks it covers. */
   address?: string;
   network?: string;
@@ -252,6 +252,30 @@ export type Crypto = {
   gain_pct?: undefined;
   day_change?: number;
   networks: string[];
+  lots: Lot[];
+};
+
+/** A fixed deposit the person added by hand, valued from its own rate and dates. */
+export type Deposit = {
+  id: string;
+  kind: "fd";
+  name: string;
+  bank: string;
+  label?: string | null;
+  principal: number;
+  rate: number;
+  start: string;
+  maturity: string;
+  compounding: "quarterly" | "monthly" | "half_yearly" | "yearly" | "simple";
+  payout: "cumulative" | "monthly" | "quarterly";
+  value: number;
+  maturity_value: number;
+  interest: number;
+  interest_paid_out?: number | null;
+  cost: number;
+  gain: number;
+  days_left: number;
+  matured: boolean;
   lots: Lot[];
 };
 
@@ -329,6 +353,7 @@ export type Portfolio =
       stocks: { value: number; count: number; lots: number };
       us: { value: number; count: number; lots: number; usd_inr: number | null; value_usd: number };
       crypto?: { value: number; count: number; lots: number; wallets: number };
+      fd?: { value: number; count: number; invested: number; maturity_value: number };
       /** Stocks (Indian and US) where the statement gives a buy cost. */
       equity_gain: { invested: number; invested_value: number; gain: number; cost_known_for: number };
       allocation: { key: string; label: string; value: number; share: number }[];
@@ -338,7 +363,7 @@ export type Portfolio =
       movers: { id: string; name: string; kind: "mf" | "stock" | "us" | "crypto"; day_change: number; value: number }[];
       costs: Costs;
       exposure?: Exposure;
-      holdings: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; crypto?: Crypto[]; bonds: Bond[]; nps: Nps };
+      holdings: { mf: Fund[]; stocks: Stock[]; us: UsStock[]; crypto?: Crypto[]; bonds: Bond[]; nps: Nps; fd?: Deposit[] };
       insights: Insight[];
     };
 
