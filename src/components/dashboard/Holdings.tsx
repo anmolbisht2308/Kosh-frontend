@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { downloadFile, type Bond, type Crypto, type Deposit, type Fund, type Nps, type Stock, type UsStock } from "@/lib/api";
-import { Deposits } from "./Deposits";
+import { ADD_FD_EVENT, Deposits } from "./Deposits";
 import { dateIN, inr, inrShort, pct, signedInr, tidyName, tone, units } from "@/lib/format";
 import { usePortfolio } from "@/lib/usePortfolio";
 import { HoldingDetail, PlanStamp, dayPct, fundCategory, isEtf, lotQty, qtyOf, shortAccount, usd, type FeeRow, type Holding } from "../HoldingDetail";
@@ -362,6 +362,12 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: 
             {isDemo && " · sample portfolio"}
           </p>
         </div>
+        <div className="flex shrink-0 gap-2">
+        {!isDemo && (
+          <button onClick={() => window.dispatchEvent(new Event(ADD_FD_EVENT))} className="btn-ghost px-3 sm:px-4">
+            + Add FD
+          </button>
+        )}
         {all.length > 0 && (
           <button onClick={exportCsv} className="btn-ghost shrink-0 px-3 sm:px-4" aria-label="Download CSV of all holdings">
             <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
@@ -371,6 +377,7 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: 
             <span className="hidden sm:inline">Download CSV</span>
           </button>
         )}
+        </div>
       </div>
 
       {all.length > 0 && (

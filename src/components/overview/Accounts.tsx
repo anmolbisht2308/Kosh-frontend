@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { inr, inrShort, share } from "@/lib/format";
 import { SectionHead } from "./States";
 import { accountName, type Full } from "./kit";
@@ -33,6 +34,13 @@ export function Accounts({ d }: { d: Full }) {
           <span className="num total-rule font-semibold text-ink">{inr(total)}</span>
         </p>
       </div>
+      {!d.is_demo && (
+        <p className="mt-2 text-sm">
+          <Link href="/app/upload?type=fd" className="font-semibold text-ink-2 underline decoration-rule-strong underline-offset-4 hover:text-ink">
+            + Add a fixed deposit
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

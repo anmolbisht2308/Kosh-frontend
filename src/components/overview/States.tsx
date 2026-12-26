@@ -100,6 +100,12 @@ export function EmptyLedger() {
           {busy ? "Loading sample…" : "Try a sample portfolio"}
         </button>
       </div>
+      <p className="mt-4 text-sm text-ink-2">
+        Only have bank FDs?{" "}
+        <Link href="/app/upload?type=fd" className="font-semibold text-ink underline decoration-rule-strong underline-offset-4">
+          Add a fixed deposit
+        </Link>
+      </p>
       <p className="mt-6 max-w-md text-xs text-ink-3">Your files are read in memory and thrown away. Only the holdings are kept, and you can delete them any time.</p>
     </section>
   );

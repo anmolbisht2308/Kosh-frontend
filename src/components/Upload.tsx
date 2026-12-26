@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { api, ApiError, getToken, type Account } from "@/lib/api";
 import { dateIN, inr } from "@/lib/format";
 import { invalidatePortfolio } from "@/lib/usePortfolio";
@@ -87,6 +87,17 @@ const isPdf = (f: File) => f.type === "application/pdf" || f.name.toLowerCase().
 export function Upload() {
   const input = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<(typeof SOURCES)[number]["id"]>("stocks");
+  // /app/upload?type=fd (or mf, us, crypto) opens on that tab, so links from elsewhere land on the right form
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("type");
+    const hit = SOURCES.find((s) => s.id === t);
+    if (!hit) return;
+    const raf = requestAnimationFrame(() => {
+      setSource(hit.id);
+      requestAnimationFrame(() => document.getElementById("statement-pick")?.scrollIntoView({ block: "start" }));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -155,7 +166,10 @@ export function Upload() {
       <p className="eyebrow">Add statements</p>
       <h1 className="page-title mt-1.5">Upload your holdings</h1>
       <p className="mt-2 max-w-2xl text-ink-2">
-        Add the holdings statement from each app you invest with: every demat, your mutual fund app and your US stocks account. Kosh puts them together in one view and never counts a holding twice. Uploading the same account again replaces it.
+        Add the holdings statement from each app you invest with: every demat, your mutual fund app and your US stocks account. Kosh puts them together in one view and never counts a holding twice. Uploading the same account again replaces it.{" "}
+        <button type="button" onClick={() => { setSource("fd"); requestAnimationFrame(() => document.getElementById("statement-pick")?.scrollIntoView({ behavior: "smooth", block: "start" })); }} className="font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
+          Have a fixed deposit? Add it here.
+        </button>
       </p>
 
       <div className="mt-8">

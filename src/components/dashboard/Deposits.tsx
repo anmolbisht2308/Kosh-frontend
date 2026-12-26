@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Deposit } from "@/lib/api";
 import { PAYOUT_LABEL, removeDeposit, timeLeft } from "@/lib/deposits";
 import { dateIN, inr, inrShort } from "@/lib/format";
@@ -11,10 +11,18 @@ import { toast } from "../ui/Toast";
 /* Fixed deposits on the Holdings page: each one's value today (interest so far), what it pays at maturity
    and how long is left. Added, edited and removed here; no statement carries them. */
 
+/** Fired by the "+ Add FD" button in the Holdings header to open the form here. */
+export const ADD_FD_EVENT = "kosh:add-fd";
+
 export function Deposits({ fds, isDemo }: { fds: Deposit[]; isDemo: boolean }) {
   const [editing, setEditing] = useState<Deposit | "new" | null>(null);
   const [removing, setRemoving] = useState<Deposit | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const open = () => setEditing("new");
+    window.addEventListener(ADD_FD_EVENT, open);
+    return () => window.removeEventListener(ADD_FD_EVENT, open);
+  }, []);
   const total = fds.reduce((a, d) => a + d.value, 0);
   const atMaturity = fds.reduce((a, d) => a + d.maturity_value, 0);
 
