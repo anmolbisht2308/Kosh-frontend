@@ -282,6 +282,16 @@ summary {
   animation: grow-x 0.8s var(--ease-out) both;
   animation-delay: var(--d, 0s);
 }
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+.grow-y {
+  transform-origin: center bottom;
+  animation: grow-y 0.7s var(--ease-out) both;
+  animation-delay: var(--d, 0s);
+}
 
 /* ticker figures: each digit is a reel that rolls to its number */
 .ticker {
@@ -378,7 +388,8 @@ summary {
   }
   .rise,
   .draw,
-  .grow-x {
+  .grow-x,
+  .grow-y {
     animation: none;
   }
   .draw {

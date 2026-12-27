@@ -3,6 +3,7 @@
 import { Accounts } from "./Accounts";
 import { Allocation } from "./Allocation";
 import { InsightsPreview } from "./InsightsPreview";
+import { MoneyGlance } from "./MoneyGlance";
 import { Movers } from "./Movers";
 import { NetWorth } from "./NetWorth";
 import { Snapshot } from "./Snapshot";
@@ -17,6 +18,7 @@ export function Overview() {
         <div className="space-y-10 sm:space-y-12">
           <NetWorth d={d} />
           <Snapshot d={d} />
+          <MoneyGlance />
           <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <div className="min-w-0 space-y-10">
               <Allocation d={d} />

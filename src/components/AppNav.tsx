@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { useFamily } from "@/lib/family";
 
 /* Sections of the signed-in app. A ledger has tabs down its edge; ours sit under the header. */
 export const SECTIONS = [
   { href: "/app", label: "Overview" },
   { href: "/app/holdings", label: "Holdings" },
+  { href: "/app/spend", label: "Spend" },
+  { href: "/app/sips", label: "SIPs" },
+  { href: "/app/insurance", label: "Insurance" },
   { href: "/app/exposure", label: "Exposure" },
   { href: "/app/fees", label: "Fees" },
   { href: "/app/insights", label: "Insights" },
@@ -19,10 +23,15 @@ export const SECTIONS = [
 export function AppNav() {
   const path = usePathname();
   const invites = useFamily().data?.incoming.length ?? 0;
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // on a phone the tabs scroll sideways: keep the current one in view
+    bar.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [path]);
   if (path.startsWith("/app/upload") || path.startsWith("/app/settings")) return null;
   return (
     <nav aria-label="Portfolio sections" className="sticky top-14 z-40 border-b border-rule bg-paper/95 backdrop-blur-md sm:top-16">
-      <div className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
+      <div ref={bar} className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
         {SECTIONS.map((s) => {
           const active = s.href === "/app" ? path === "/app" : path.startsWith(s.href);
           return (
