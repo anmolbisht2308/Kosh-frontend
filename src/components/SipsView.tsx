@@ -126,7 +126,7 @@ export function SipsView() {
       )}
 
       <p className="border-t border-rule pt-6 text-center text-xs text-ink-3">
-        Worked out from the schedule you entered. A missed debit, a pause you didn&apos;t record or exit loads make the real figure differ; your statement in Holdings has the exact value.
+        A record of your plans: none of this is added to your net worth (your funds already count there, from your statements). Worked out from the schedule you entered. A missed debit, a pause you didn&apos;t record or exit loads make the real figure differ; your statement in Holdings has the exact value.
         NAVs from AMFI via mfapi.in.
       </p>
 
