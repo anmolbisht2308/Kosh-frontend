@@ -90,14 +90,14 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, []);
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-[rgb(13_16_38/0.35)] backdrop-blur-[3px]" onClick={onClose} aria-hidden />
       <div
         ref={panel}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`rise relative max-h-[88svh] w-full overflow-y-auto overscroll-contain rounded-t-xl border border-rule bg-card px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-pop outline-none sm:rounded-xl sm:px-6 sm:pb-6 sm:pt-5 ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        className={`rise relative max-h-[88svh] w-full overflow-y-auto overscroll-contain rounded-t-xl border border-white/70 bg-white/95 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-pop outline-none sm:rounded-xl sm:px-6 sm:pb-6 sm:pt-5 ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       >
         <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-rule-strong sm:hidden" />
         <div className="mb-4 flex items-start justify-between gap-4 border-b border-rule pb-3">

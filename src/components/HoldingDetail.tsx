@@ -114,7 +114,7 @@ function Drawer({ title, onClose, children }: { title: string; onClose: () => vo
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="kosh-sheet absolute inset-x-0 bottom-0 flex max-h-[90svh] flex-col overflow-hidden rounded-t-xl bg-card shadow-pop outline-none md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[34rem] md:rounded-none md:rounded-l-xl"
+        className="kosh-sheet absolute inset-x-0 bottom-0 flex max-h-[90svh] flex-col overflow-hidden rounded-t-xl bg-white/95 backdrop-blur-xl shadow-pop outline-none md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[34rem] md:rounded-none md:rounded-l-xl"
       >
         <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-rule-strong md:hidden" aria-hidden />
         {children}

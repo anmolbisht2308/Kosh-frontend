@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Geist, Geist_Mono, Martel } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono, Martel } from "next/font/google";
 import { AuthProvider } from "@/components/Auth";
 import { Header } from "@/components/Header";
 import { Toaster } from "@/components/ui/Toast";
@@ -8,8 +8,9 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 import Script from "next/script";
 
-// Martel (Indian Type Foundry): a ledger-like serif with Latin and Devanagari drawn together, for titles and big numbers
-const display = Martel({ variable: "--kf-display", subsets: ["latin", "devanagari"], weight: ["400", "700", "800"], display: "swap" });
+// Bricolage Grotesque for titles and big numbers (one variable file); Martel only for the few Devanagari words
+const display = Bricolage_Grotesque({ variable: "--kf-display", subsets: ["latin"], display: "swap" });
+const deva = Martel({ variable: "--kf-deva", subsets: ["devanagari"], weight: ["800"], display: "swap", preload: false });
 const body = Geist({ variable: "--kf-body", subsets: ["latin"], display: "swap" });
 const mono = Geist_Mono({ variable: "--kf-mono", subsets: ["latin"], display: "swap", preload: false });
 
@@ -27,14 +28,14 @@ export const metadata: Metadata = {
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
-export const viewport: Viewport = { themeColor: "#f8f4ea", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f4f5fb", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}>
+    <html lang="en-IN" className={`${display.variable} ${deva.variable} ${body.variable} ${mono.variable} antialiased`}>
       <body className="min-h-svh">
         <AuthProvider>
-          <Suspense fallback={<div className="sticky top-0 z-50 h-16 border-b border-line/70 bg-paper" />}>
+          <Suspense fallback={<div className="glass sticky top-0 z-50 h-16 border-x-0 border-t-0" />}>
             <Header />
           </Suspense>
           {children}

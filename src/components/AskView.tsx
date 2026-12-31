@@ -310,7 +310,7 @@ function Ask({ d }: { d: Full }) {
 
       {!disabled && status && (
         <form
-          className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-rule bg-paper/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:mx-0 sm:rounded-t-lg sm:border-x sm:px-3"
+          className="sticky bottom-0 z-30 -mx-4 mt-8 border-t border-rule bg-white/70 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl sm:mx-0 sm:rounded-t-lg sm:border-x sm:px-3"
           onSubmit={(e) => {
             e.preventDefault();
             void send(draft);

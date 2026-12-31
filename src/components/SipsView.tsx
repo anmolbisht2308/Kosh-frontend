@@ -560,7 +560,7 @@ function FundPicker({ id, label, name, picked, onName, onPick }: { id: string; l
         />
       </Field>
       {open && items.length > 0 && (
-        <ul id={`${id}-list`} role="listbox" className="absolute inset-x-0 top-[4.6rem] z-20 max-h-64 overflow-y-auto rounded-md border border-rule-strong bg-card shadow-lg">
+        <ul id={`${id}-list`} role="listbox" className="absolute inset-x-0 top-[4.6rem] z-20 max-h-64 overflow-y-auto rounded-md border border-rule-strong bg-solid shadow-lg">
           {items.map((s) => (
             <li key={s.isin} role="option" aria-selected={false}>
               <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-sunk" onMouseDown={(e) => e.preventDefault()} onClick={() => { onPick(s); setOpen(false); }}>

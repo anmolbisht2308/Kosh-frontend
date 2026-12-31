@@ -32,6 +32,39 @@ const faqs = [
   },
 ];
 
+const MORE = [
+  {
+    title: "Tax harvesting, worked out for you",
+    text: "Kosh walks your fund purchases oldest-first, the way redemptions really work, and shows how much long-term gain you can book this year inside the ₹1.25 lakh that's tax-free, which units turn long-term soon, and what you've already booked.",
+    icon: "M4 19h16M7 15l3-3 3 2 5-6M17 8h2v2",
+    glow: "linear-gradient(135deg,#4f46e5,#a21caf)",
+  },
+  {
+    title: "Goals with a real monthly number",
+    text: "A home, a child's education, retirement: set the cost in today's rupees and Kosh adds inflation and tells you the SIP that gets you there.",
+    icon: "M12 3v4M12 17v4M3 12h4M17 12h4M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0",
+    glow: "linear-gradient(135deg,#0ea5e9,#6366f1)",
+  },
+  {
+    title: "Spend, SIPs and insurance",
+    text: "Track spending with budgets, every kind of SIP and premium, with what's due next on your overview.",
+    icon: "M3 7h18M3 12h18M3 17h10",
+    glow: "linear-gradient(135deg,#10b981,#0ea5e9)",
+  },
+  {
+    title: "Ask in plain words",
+    text: "“Which fund costs me the most?” Answers come from your own numbers, and every figure is checked.",
+    icon: "M4 5h16v11H8l-4 4z",
+    glow: "linear-gradient(135deg,#f59e0b,#ec4899)",
+  },
+  {
+    title: "Family, together",
+    text: "Link accounts by email and see the household's money on one dashboard. Either side can unlink.",
+    icon: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5",
+    glow: "linear-gradient(135deg,#ec4899,#8b5cf6)",
+  },
+];
+
 function StructuredData() {
   const data = {
     "@context": "https://schema.org",
@@ -59,19 +92,24 @@ function StructuredData() {
 function Intro() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-7 text-center sm:px-6 sm:pt-12">
-      <p className="eyebrow">Free for every Indian investor</p>
-      <h1 id="hero-title" className="mt-3 font-display text-[2.15rem] font-bold leading-[1.15] tracking-tight text-ink xs:text-[2.4rem] sm:text-5xl lg:text-[3.6rem]">
-        Your whole portfolio, in{" "}
-        <span className="underline decoration-haldi decoration-[5px] underline-offset-[0.18em] [text-decoration-skip-ink:none]">one ledger</span>.
+      <p className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-2 shadow-[0_6px_20px_-10px_rgb(79_70_229/0.5)]">
+        <span className="bg-aurora size-2 rounded-full" aria-hidden />
+        Free for every Indian investor · no broker login
+      </p>
+      <h1 id="hero-title" className="mt-4 font-display text-[2.3rem] font-bold leading-[1.05] tracking-[-0.04em] text-ink xs:text-[2.6rem] sm:text-6xl lg:text-[4.2rem]">
+        Your whole portfolio, in <span className="text-aurora sheen bg-[linear-gradient(100deg,#4338ca,#7c3aed,#a21caf,#7c3aed,#4338ca)] pb-1">one ledger</span>.
       </h1>
       <p className="mx-auto mt-4 max-w-xl text-[0.95rem] text-ink-2 sm:text-lg">
         Upload the holdings statement from each app you use, whether that&apos;s a demat, a mutual fund app or a US stocks account. Kosh lists every fund, ETF and stock you own at today&apos;s prices. Nothing to link, no broker login.
       </p>
       <div className="mt-5 flex justify-center gap-3 sm:mt-7">
-        <Link href="/signup" className="btn-primary min-h-11 px-5 text-[0.95rem]">
+        <Link href="/signup" className="btn-thread min-h-12 rounded-full px-6 text-[0.95rem]">
           Start free
+          <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 8h10M9 4l4 4-4 4" />
+          </svg>
         </Link>
-        <a href="#how" className="btn-ghost min-h-11 px-5 text-[0.95rem]">
+        <a href="#how" className="btn-ghost min-h-12 rounded-full px-6 text-[0.95rem]">
           How it works
         </a>
       </div>
@@ -263,7 +301,7 @@ export default function Landing() {
       <LedgerStory intro={<Intro />} />
 
       {/* reads-from strip: a quiet proof line right after the story */}
-      <div className="border-y border-rule bg-card">
+      <div className="border-y border-white/60 bg-white/50">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-5 text-center sm:flex-row sm:justify-center sm:gap-5 sm:px-6">
           <p className="eyebrow">Reads statements from</p>
           <ul className="flex flex-wrap justify-center gap-2">
@@ -305,7 +343,28 @@ export default function Landing() {
         <p className="mt-6 text-sm text-ink-3">Figures above are a sample portfolio, not real data.</p>
       </section>
 
-      <section id="how" aria-labelledby="how-title" className="border-y border-rule bg-card py-16 md:py-24">
+      <section aria-labelledby="more-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
+        <p className="eyebrow">Beyond the ledger</p>
+        <h2 id="more-title" className="mt-2 max-w-2xl font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+          Everything else your money needs, <span className="text-aurora">free</span>
+        </h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {MORE.map((m, i) => (
+            <li key={m.title} className={`card lift relative overflow-hidden p-5 sm:p-6 ${i === 0 ? "lg:col-span-2" : ""}`}>
+              <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full opacity-25 blur-2xl" style={{ background: m.glow }} />
+              <span aria-hidden className="grid size-10 place-items-center rounded-xl text-white shadow-[0_8px_18px_-8px_rgb(79_70_229/0.7)]" style={{ background: m.glow }}>
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={m.icon} />
+                </svg>
+              </span>
+              <h3 className="mt-4 font-display text-lg font-semibold tracking-tight">{m.title}</h3>
+              <p className="mt-1.5 text-sm text-ink-2">{m.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="how" aria-labelledby="how-title" className="border-y border-white/60 bg-white/45 py-16 md:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <p className="eyebrow">How it works</p>
           <h2 id="how-title" className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
@@ -315,9 +374,9 @@ export default function Landing() {
             {steps.map((s, i) => (
               <li key={s.title} className="relative grid grid-cols-[2.5rem_1fr] gap-4 md:block">
                 {i < steps.length - 1 && (
-                  <span aria-hidden className="absolute -bottom-8 left-[18.5px] top-10 w-[3px] bg-haldi md:-right-10 md:bottom-auto md:left-10 md:top-[18.5px] md:h-[3px] md:w-auto" />
+                  <span aria-hidden className="absolute -bottom-8 left-[18.5px] top-10 w-[3px] bg-aurora md:-right-10 md:bottom-auto md:left-10 md:top-[18.5px] md:h-[3px] md:w-auto" />
                 )}
-                <span className="num relative grid size-10 place-items-center rounded-full border-2 border-ink bg-card font-display text-base font-bold">{i + 1}</span>
+                <span className="num bg-aurora relative grid size-10 place-items-center rounded-full font-display text-base font-bold text-white shadow-[0_8px_20px_-8px_rgb(124_58_237/0.7)] ring-4 ring-white">{i + 1}</span>
                 <div className="md:mt-5">
                   <h3 className="text-lg font-semibold">{s.title}</h3>
                   <p className="mt-1.5 text-ink-2">{s.text}</p>
@@ -365,7 +424,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="faq" aria-labelledby="faq-title" className="border-t border-rule bg-card py-16 md:py-24">
+      <section id="faq" aria-labelledby="faq-title" className="border-t border-white/60 bg-white/45 py-16 md:py-24">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <h2 id="faq-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
             Questions about Kosh

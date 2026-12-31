@@ -621,28 +621,28 @@ function Ledger({ mf, stocks, us, coins, bonds, nps, fds, fees, isDemo }: { mf: 
                 <thead className="text-left text-xs text-ink-3">
                   <tr>
                     {[
-                      <th key="n" scope="col" aria-sort={ariaSort("name")} className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 rounded-tl-lg pl-5 pr-3">
+                      <th key="n" scope="col" aria-sort={ariaSort("name")} className="sticky top-[calc(6.5rem+1px)] z-10 border-b border-rule-strong bg-solid sm:top-[calc(7rem+1px)] py-1.5 rounded-tl-lg pl-5 pr-3">
                         {sortHeader("name", "Name", "left")}
                       </th>,
-                      <th key="q" scope="col" className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 hidden px-3 text-right font-semibold lg:table-cell">
+                      <th key="q" scope="col" className="sticky top-[calc(6.5rem+1px)] z-10 border-b border-rule-strong bg-solid sm:top-[calc(7rem+1px)] py-1.5 hidden px-3 text-right font-semibold lg:table-cell">
                         Qty
                       </th>,
-                      <th key="p" scope="col" className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 hidden px-3 text-right font-semibold lg:table-cell">
+                      <th key="p" scope="col" className="sticky top-[calc(6.5rem+1px)] z-10 border-b border-rule-strong bg-solid sm:top-[calc(7rem+1px)] py-1.5 hidden px-3 text-right font-semibold lg:table-cell">
                         Price
                       </th>,
                       showGainCol && (
-                        <th key="i" scope="col" className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 px-3 text-right font-semibold">
+                        <th key="i" scope="col" className="sticky top-[calc(6.5rem+1px)] z-10 border-b border-rule-strong bg-solid sm:top-[calc(7rem+1px)] py-1.5 px-3 text-right font-semibold">
                           Invested
                         </th>
                       ),
-                      <th key="v" scope="col" aria-sort={ariaSort("value")} className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 px-3 text-right">
+                      <th key="v" scope="col" aria-sort={ariaSort("value")} className="sticky top-[calc(6.5rem+1px)] z-10 border-b border-rule-strong bg-solid sm:top-[calc(7rem+1px)] py-1.5 px-3 text-right">
                         {sortHeader("value", "Value")}
                       </th>,
-                      <th key="t" scope="col" aria-sort={ariaSort("today")} className={`sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 px-3 text-right ${showGainCol ? "" : "rounded-tr-lg pr-5"}`}>
+                      <th key="t" scope="col" aria-sort={ariaSort("today")} className={`sticky top-[calc(6.5rem+1px)] z-10 border-b border-rule-strong bg-solid sm:top-[calc(7rem+1px)] py-1.5 px-3 text-right ${showGainCol ? "" : "rounded-tr-lg pr-5"}`}>
                         {sortHeader("today", "Today")}
                       </th>,
                       showGainCol && (
-                        <th key="g" scope="col" aria-sort={ariaSort("gain")} className="sticky top-[6.75rem] z-10 border-b border-rule-strong bg-card py-1.5 rounded-tr-lg pl-3 pr-5 text-right">
+                        <th key="g" scope="col" aria-sort={ariaSort("gain")} className="sticky top-[calc(6.5rem+1px)] z-10 border-b border-rule-strong bg-solid sm:top-[calc(7rem+1px)] py-1.5 rounded-tr-lg pl-3 pr-5 text-right">
                           {sortHeader("gain", "Gain")}
                         </th>
                       ),

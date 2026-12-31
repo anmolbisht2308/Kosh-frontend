@@ -66,7 +66,7 @@ export function TrendChart({ points, height = 180, label }: { points: Point[]; h
   const step = Math.max(1, Math.ceil(points.length / Math.max(3, Math.floor(w / 70))));
   return (
     <div ref={box} className="relative select-none">
-      <div className="pointer-events-none absolute left-0 top-0 rounded-md bg-card/90 px-2 py-1 text-xs shadow-[0_1px_2px_rgb(26_23_18/0.08)]">
+      <div className="pointer-events-none absolute left-0 top-0 rounded-md bg-white/95 px-2 py-1 text-xs shadow-pop">
         <span className="text-ink-3">{p.label}</span> <span className="num font-semibold text-ink">{inrShort(p.value)}</span>
       </div>
       <svg
@@ -87,9 +87,18 @@ export function TrendChart({ points, height = 180, label }: { points: Point[]; h
           <clipPath id={`${id}-clip`}>
             <rect x="0" y="0" width={w} height={height} />
           </clipPath>
+          <linearGradient id={`${id}-line`} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#4f46e5" />
+            <stop offset="0.55" stopColor="#7c3aed" />
+            <stop offset="1" stopColor="#a21caf" />
+          </linearGradient>
+          <linearGradient id={`${id}-area`} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="#7c3aed" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#7c3aed" stopOpacity="0" />
+          </linearGradient>
         </defs>
-        <path d={geo.area} fill="var(--color-haldi-soft)" opacity={0.85} className="rise" />
-        <path d={geo.d} fill="none" stroke="var(--color-ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="draw" />
+        <path d={geo.area} fill={`url(#${id}-area)`} className="rise" />
+        <path d={geo.d} fill="none" stroke={`url(#${id}-line)`} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="draw" />
         {points.map((pt, i) =>
           i % step === 0 || i === points.length - 1 ? (
             <text key={i} x={geo.x(i)} y={height - 6} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize={11} fill="var(--color-ink-3)">
@@ -98,7 +107,7 @@ export function TrendChart({ points, height = 180, label }: { points: Point[]; h
           ) : null
         )}
         <line x1={geo.x(h)} x2={geo.x(h)} y1={geo.pad.t} y2={height - geo.pad.b} stroke="var(--color-rule-strong)" strokeDasharray="3 3" />
-        <circle cx={geo.x(h)} cy={geo.y(p.value)} r={4.5} fill={p.live ? "var(--color-haldi)" : "var(--color-card)"} stroke="var(--color-ink)" strokeWidth={2} />
+        <circle cx={geo.x(h)} cy={geo.y(p.value)} r={4.5} fill={p.live ? "#a21caf" : "#fff"} stroke={p.live ? "#fff" : "#7c3aed"} strokeWidth={2.5} />
       </svg>
     </div>
   );

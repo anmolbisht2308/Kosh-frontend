@@ -159,7 +159,7 @@ export function LedgerStory({ intro }: { intro: ReactNode }) {
         </div>
 
         <p ref={cue} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center motion-reduce:hidden">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rule-strong bg-card/95 px-3 py-1.5 text-xs font-medium text-ink-2">
+          <span className="inline-flex items-center gap-1.5 glass rounded-full px-3 py-1.5 text-xs font-medium text-ink-2">
             Scroll to open the ledger
             <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M8 3v10M4 9l4 4 4-4" />
@@ -170,7 +170,7 @@ export function LedgerStory({ intro }: { intro: ReactNode }) {
         <div ref={cap} className="absolute inset-x-0 bottom-3 z-10 px-4 opacity-0">
           <p className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-sm text-ink-2">
             <span>A sample ledger. Yours writes itself from your own holdings statements in about two minutes.</span>
-            <Link href="/signup" className="btn-primary min-h-10">
+            <Link href="/signup" className="btn-thread min-h-10 rounded-full">
               Start free
             </Link>
           </p>
@@ -244,7 +244,7 @@ function Cover() {
       }}
     >
       {/* front */}
-      <div className="absolute inset-0 overflow-hidden rounded-[10px] border-[3px] border-ink bg-maroon" style={face}>
+      <div className="absolute inset-0 overflow-hidden rounded-[10px] border-[3px] border-ink bg-[linear-gradient(150deg,#4338ca_0%,#6d28d9_55%,#86198f_100%)]" style={face}>
         <span className="absolute inset-y-0 left-[12%] w-[7px] bg-maroon-deep" />
         {[9, 23, 37, 51, 65, 79, 93].map((t) => (
           <span key={t} className="absolute left-[calc(12%-6px)] h-[3px] w-[19px] rounded-full bg-haldi" style={{ top: `${t}%` }} />

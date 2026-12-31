@@ -4,14 +4,14 @@
 import type { SVGProps } from "react";
 
 export const LEDGER = {
-  ink: "#1a1712",
-  paper: "#fffdf8",
-  page: "#f8f4ea",
-  rule: "#e7ddc7",
-  margin: "#c8473c",
-  maroon: "#7b1f1a",
-  maroonDeep: "#5c1511",
-  haldi: "#e3a21a",
+  ink: "#0d1026",
+  paper: "#ffffff",
+  page: "#f4f5fb",
+  rule: "#dfe1ef",
+  margin: "#e0567a",
+  maroon: "#4338ca",
+  maroonDeep: "#312e81",
+  haldi: "#f2a93b",
   clay: "#c2693d",
   clayDeep: "#9a4c26",
   brass: "#d9a441",

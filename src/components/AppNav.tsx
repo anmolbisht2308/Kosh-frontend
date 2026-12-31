@@ -12,6 +12,8 @@ export const SECTIONS = [
   { href: "/app/spend", label: "Spend" },
   { href: "/app/sips", label: "SIPs" },
   { href: "/app/insurance", label: "Insurance" },
+  { href: "/app/goals", label: "Goals" },
+  { href: "/app/tax", label: "Tax" },
   { href: "/app/exposure", label: "Exposure" },
   { href: "/app/fees", label: "Fees" },
   { href: "/app/insights", label: "Insights" },
@@ -30,8 +32,8 @@ export function AppNav() {
   }, [path]);
   if (path.startsWith("/app/upload") || path.startsWith("/app/settings")) return null;
   return (
-    <nav aria-label="Portfolio sections" className="sticky top-14 z-40 border-b border-rule bg-paper/95 backdrop-blur-md sm:top-16">
-      <div ref={bar} className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
+    <nav aria-label="Portfolio sections" className="glass sticky top-14 z-40 border-x-0 border-t-0 border-b-rule sm:top-16">
+      <div ref={bar} className="no-scrollbar mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
         {SECTIONS.map((s) => {
           const active = s.href === "/app" ? path === "/app" : path.startsWith(s.href);
           return (
@@ -39,7 +41,7 @@ export function AppNav() {
               key={s.href}
               href={s.href}
               aria-current={active ? "page" : undefined}
-              className={`relative flex h-11 shrink-0 items-center px-3 text-sm font-medium transition-colors ${active ? "text-ink" : "text-ink-3 hover:text-ink"}`}
+              className={`relative flex h-9 shrink-0 items-center rounded-full px-3.5 text-sm font-medium transition-[color,background-color,box-shadow] duration-200 ${active ? "bg-white text-ink shadow-[0_1px_3px_rgb(13_16_38/0.08),0_6px_16px_-8px_rgb(79_70_229/0.45)]" : "text-ink-3 hover:bg-white/60 hover:text-ink"}`}
             >
               {s.label}
               {s.href === "/app/family" && invites > 0 && (
@@ -47,11 +49,11 @@ export function AppNav() {
                   {invites}
                 </span>
               )}
-              {active && <span className="absolute inset-x-3 -bottom-px h-[3px] rounded-t-full bg-haldi" />}
+              {active && <span className="bg-aurora absolute inset-x-4 -bottom-[3px] h-[3px] rounded-full" />}
             </Link>
           );
         })}
-        <Link href="/app/upload" className="ml-auto flex h-11 shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-ink-3 hover:text-ink sm:hidden">
+        <Link href="/app/upload" className="ml-auto flex h-9 shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-ink-3 hover:text-ink sm:hidden">
           + Statements
         </Link>
       </div>

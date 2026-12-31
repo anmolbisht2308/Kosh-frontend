@@ -3,16 +3,17 @@ import { asNewUser, statePath } from "./env";
 
 /** How the UI behaves while you use it. */
 
-test("focused text fields show one green border, no extra ring", async ({ page }) => {
+test("focused text fields show one violet border, no extra ring", async ({ page }) => {
   await page.goto("/login");
   const email = page.getByLabel("Email");
   await email.focus();
-  const s = await email.evaluate((el) => {
+  const style = () => email.evaluate((el) => {
     const c = getComputedStyle(el);
     return { outline: c.outlineStyle, border: c.borderTopColor };
   });
-  expect(s.outline).toBe("none");
-  expect(s.border).toBe("rgb(26, 23, 18)"); // ink border, with a haldi halo (no second outline)
+  // the border fades in over 150ms: wait for it to settle
+  await expect.poll(async () => (await style()).border).toBe("rgb(124, 58, 237)"); // violet border with a soft halo
+  expect((await style()).outline).toBe("none"); // no second outline
 });
 
 test("keyboard focus on links and buttons shows a ring", async ({ page }, info) => {
